@@ -123,7 +123,7 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         return $GLOBALS['USER']['z7_semantilizer']['temp']['relations'][$relationId] ?? null;
     }
 
-    protected function renderHeadline(int $type, string $relationId = null): string
+    protected function renderHeadline(int $type, ?string $relationId = null): string
     {
         // Set content or abort if empty. The "content" argument is not escaped by Fluid, so escape it here.
         // Child content has already been escaped by Fluid and may contain intended markup (e.g. links).
