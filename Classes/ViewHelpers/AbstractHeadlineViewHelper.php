@@ -125,8 +125,14 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
 
     protected function renderHeadline(int $type, string $relationId = null): string
     {
-        // Set content or abort if empty
-        if ($content = trim((string)($this->arguments['content'] ?: $this->renderChildren()))) {
+        // Set content or abort if empty. The "content" argument is not escaped by Fluid, so escape it here.
+        // Child content has already been escaped by Fluid and may contain intended markup (e.g. links).
+        $contentArgument = (string)($this->arguments['content'] ?? '');
+        $content = $contentArgument !== ''
+            ? htmlspecialchars($contentArgument, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+            : (string)$this->renderChildren();
+
+        if ($content = trim($content)) {
             $this->tag->setContent($content);
         } else {
             return '';
