@@ -7,7 +7,7 @@ export class EditConfiguration {
   public relationId: string;
   public relatedTo: string;
 
-  constructor(node: HTMLElement) {
+  constructor(node: HTMLElement, token?: string) {
     let editConfigData = {} as { [index: string]: string | number };
 
     if (node.dataset.semantilizer) {
@@ -18,9 +18,14 @@ export class EditConfiguration {
       }
     }
 
-    this.table = Cast.string(editConfigData['table']);
-    this.uid = Cast.integer(editConfigData['uid']);
-    this.field = Cast.string(editConfigData['field']);
+    // Only accept edit targets that the server issued (and checked) for this very request. The token is created per
+    // request by the backend module and unknown to content authors, so edit targets forged in the page content are ignored.
+    const trusted = !!token && editConfigData['token'] === token;
+    const identifier = /^[a-z][a-z0-9_]*$/i;
+
+    this.table = trusted && identifier.test(Cast.string(editConfigData['table'])) ? Cast.string(editConfigData['table']) : '';
+    this.uid = this.table ? (Cast.integer(editConfigData['uid']) || 0) : 0;
+    this.field = this.table && identifier.test(Cast.string(editConfigData['field'])) ? Cast.string(editConfigData['field']) : '';
     this.relationId = Cast.string(editConfigData['relationId']);
     this.relatedTo = Cast.string(editConfigData['relatedTo']);
   }
