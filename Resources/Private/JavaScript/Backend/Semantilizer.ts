@@ -21,6 +21,7 @@ export class Semantilizer {
   public readonly notification: Notification;
   public readonly headlines: Headline[];
   public readonly issues: Issue[];
+  public token: string;
 
   constructor(url: string, elementId: string, ...contentSelectors: string[]) {
     this.url = url;
@@ -38,6 +39,9 @@ export class Semantilizer {
 
   private collect(callback: (request: XMLHttpRequest) => any): void {
     let request = new XMLHttpRequest();
+
+    // Create a random token for this request. Only edit targets carrying this token are accepted (see EditConfiguration)
+    this.token = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
 
     // Clear headlines
     this.headlines.length = 0;
@@ -65,7 +69,7 @@ export class Semantilizer {
 
     request.open('GET', (this.url.indexOf('#') < 0 ? this.url : this.url.substr(0, this.url.indexOf('#'))) + '#' + Math.random().toString(36).slice(2), true);
     request.withCredentials = true;
-    request.setRequestHeader('X-Semantilizer', 'true');
+    request.setRequestHeader('X-Semantilizer', this.token);
     request.send();
   }
 

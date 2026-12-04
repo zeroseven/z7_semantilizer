@@ -13,7 +13,7 @@ export class Headline {
 
   constructor(node: HTMLElement, parent: Semantilizer) {
     this.parent = parent;
-    this.edit = new EditConfiguration(node);
+    this.edit = new EditConfiguration(node, parent.token);
     
     this._type = Cast.integer(node.nodeName.replace(/[^0-9]/, ''));
     this._text = Cast.string(node.innerText);
@@ -45,7 +45,7 @@ export class Headline {
       const returnUrl = encodeURIComponent(window.top.list_frame.document.location.pathname + window.top.list_frame.document.location.search);
 
       // @ts-ignore
-      return window.top.TYPO3.settings.FormEngine.moduleUrl + '&edit[' + this.edit.table + '][' + this.edit.uid + ']=edit&returnUrl=' + returnUrl;
+      return window.top.TYPO3.settings.FormEngine.moduleUrl + '&edit[' + encodeURIComponent(this.edit.table) + '][' + encodeURIComponent(this.edit.uid) + ']=edit&returnUrl=' + returnUrl;
     }
 
     return null;
