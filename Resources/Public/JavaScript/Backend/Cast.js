@@ -1,1 +1,1 @@
-class Cast{static array(t){return t?Array.prototype.slice.call(t):[]}static string(t){return(t||"").toString()}static integer(t){return isNaN(t)?parseInt(t||0):Math.round(t)}}export{Cast};
+class a{static array(r){return r?Array.prototype.slice.call(r):[]}static string(r){return(r||"").toString()}static integer(r){return isNaN(r)?parseInt(r||0):Math.round(r)}}export{a as Cast};

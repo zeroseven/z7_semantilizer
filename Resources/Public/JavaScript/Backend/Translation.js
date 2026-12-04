@@ -1,1 +1,1 @@
-class Translation{static translate(a){return window.TYPO3.lang[a]||a}}export{Translation};
+class n{static translate(t){return window.TYPO3.lang[t]||t}}export{n as Translation};

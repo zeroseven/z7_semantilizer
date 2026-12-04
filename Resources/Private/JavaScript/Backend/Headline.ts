@@ -41,10 +41,8 @@ export class Headline {
 
   public getEditUrl(): string | null {
     if (this.isEditableRecord()) {
-      // @ts-ignore
       const returnUrl = encodeURIComponent(window.top.list_frame.document.location.pathname + window.top.list_frame.document.location.search);
 
-      // @ts-ignore
       return window.top.TYPO3.settings.FormEngine.moduleUrl + '&edit[' + encodeURIComponent(this.edit.table) + '][' + encodeURIComponent(this.edit.uid) + ']=edit&returnUrl=' + returnUrl;
     }
 

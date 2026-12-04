@@ -1,7 +1,8 @@
 /node_modules
 .php_cs.cache
 /composer.lock
-/Resources/Private/JavaScript/Backend/TYPO3
+/test-results
+/playwright-report
 /.Build
 /var
 /v12/

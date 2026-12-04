@@ -15,6 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  frontend:
+    name: Frontend (types, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check:types
+      - run: npm test
+      # The compiled files are committed, they must match the sources
+      - run: npm run check:build
+
   quality:
     name: Quality TYPO3 ${{ matrix.typo3 }} PHP ${{ matrix.php }}
     runs-on: ubuntu-latest

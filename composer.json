@@ -101,7 +101,6 @@
       "rm -rf .github",
       "rm .nvmrc",
       "rm .php-cs-fixer.php",
-      "rm gulpfile.js",
       "rm package-lock.json",
       "rm package.json",
       "rm tsconfig.json",

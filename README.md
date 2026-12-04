@@ -167,6 +167,22 @@ ddev composer test      # unit tests
 ddev composer security  # composer audit (13.4 / 14.3)
 ```
 
+The backend module is written in TypeScript (`Resources/Private/JavaScript/Backend`) and SCSS
+(`Resources/Private/Scss/Backend`). The compiled files in `Resources/Public` are committed, so the extension works
+without a build step. Use Node.js 24 (see `.nvmrc`):
+
+```bash
+npm ci
+npm run build        # compile TypeScript (esbuild) and SCSS (sass, lightningcss)
+npm run watch        # rebuild on changes
+npm run check:types  # type check with tsc
+npm test             # unit tests (Vitest)
+npm run check        # type check, unit tests and verify that the committed files match the build
+npm run test:e2e     # end-to-end tests in the DDEV instances (Playwright, run "ddev setup all" first)
+```
+
+Types of the TYPO3 backend modules used by the extension are declared in `Build/Types/typo3.d.ts`.
+
 ## Release notes:
 
 ### Version 5.0:

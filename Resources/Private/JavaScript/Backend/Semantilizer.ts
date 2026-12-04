@@ -5,14 +5,6 @@ import {Cast} from "@zeroseven/semantilizer/Cast.js";
 import {Issue} from "@zeroseven/semantilizer/Issue.js";
 import AjaxDataHandler from "@typo3/backend/ajax-data-handler.js";
 import ResponseInterface from '@typo3/backend/ajax-data-handler/response-interface.js';
-import interact from 'interactjs';
-
-declare global {
-  interface Window {
-    TYPO3: any[]
-    list_frame: any[]
-  }
-}
 
 export class Semantilizer {
   public readonly url: string;
