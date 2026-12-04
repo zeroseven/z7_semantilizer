@@ -71,6 +71,13 @@ export class Node {
     return this;
   }
 
+  // Use for untrusted content (e.g. text taken from the frontend document) to prevent HTML injection
+  public setText(content: string | number): this {
+    this.element.textContent = Cast.string(content);
+
+    return this;
+  }
+
   public prependTo(parent: Element | HTMLElement): HTMLElement {
     return parent.insertBefore(this.render(), parent.firstChild);
   }

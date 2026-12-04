@@ -67,7 +67,7 @@ export class Module {
 
         const text = headline.isEditableRecord() ? Node.create('a').addAttribute('href', headline.getEditUrl()) : Node.create('span');
 
-        text.setContent(headline.text).setBemClassName('headline', headline.hasIssues() ? 'error' : '').appendTo(item);
+        text.setText(headline.text).setBemClassName('headline', headline.hasIssues() ? 'error' : '').appendTo(item);
 
         if (headline.hasIssues()) {
           const issueInfo = Node.create('button').addAttributes({
