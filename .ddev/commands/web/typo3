@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## Description: Run a TYPO3 CLI command in the selected test instance
+## Usage: typo3 [12|13|14] [arguments]
+## Example: "ddev typo3 13 cache:flush"
+## ExecRaw: true
+## ProjectTypes: typo3
+
+set -Eeuo pipefail
+
+[[ $# -ge 2 ]] || { echo 'Usage: ddev typo3 [12|13|14] <command> [arguments]' >&2; exit 2; }
+source /var/www/html/Build/Ddev/instance-environment.sh "$1"
+shift
+
+if [[ ! -f "$TYPO3_PATH_APP/config/system/settings.php" ]]; then
+  echo "TYPO3 $INSTANCE_MAJOR is not installed. Run 'ddev setup $INSTANCE_MAJOR' first." >&2
+  exit 2
+fi
+
+cd "$TYPO3_PATH_APP"
+exec php vendor/bin/typo3 "$@"

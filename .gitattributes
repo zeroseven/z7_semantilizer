@@ -16,3 +16,4 @@
 /tsconfig.json export-ignore
 /Build export-ignore
 /phpstan.neon export-ignore
+/.ddev export-ignore
