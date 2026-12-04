@@ -37,10 +37,10 @@ class Request extends AbstractMiddleware
             return $request->withAttribute('frontend.cache.instruction', $cacheInstruction);
         }
 
-        // TYPO3 12
+        // TYPO3 12: Mark as internal request, otherwise "disableNoCacheParameter" would silently keep the cache enabled
         $frontendController = $GLOBALS['TSFE'] ?? null;
         if (is_object($frontendController) && method_exists($frontendController, 'set_no_cache')) {
-            $frontendController->set_no_cache($reason);
+            $frontendController->set_no_cache($reason, true);
         }
 
         return $request;

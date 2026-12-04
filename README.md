@@ -134,6 +134,29 @@ TCEFORM.tt_content.header_layout {
 }
 ```
 
+## Development
+
+The repository ships a DDEV environment with one TYPO3 installation per supported version. The extension is
+symlinked into every installation, so changes are visible immediately.
+
+```bash
+ddev start
+ddev setup all          # or: ddev setup 12 | 13 | 14
+ddev typo3 13 cache:flush
+```
+
+| Version | Frontend / Backend |
+|---------|--------------------|
+| TYPO3 12.4 | https://v12.z7-semantilizer.ddev.site/typo3/ |
+| TYPO3 13.4 | https://v13.z7-semantilizer.ddev.site/typo3/ |
+| TYPO3 14.3 | https://v14.z7-semantilizer.ddev.site/typo3/ |
+
+Login: `admin` / `Password1!` (local test instances only). The instances are seeded with pages that contain valid and
+broken heading structures, a heading from the rich text editor and HTML injection payloads.
+
+Without ELTS credentials (`auth.json` with `http-basic.elts.typo3.com`), TYPO3 12.4 is installed from the public
+releases, which are affected by known security issues. Use these instances for local testing only.
+
 ## Release notes:
 
 ### Version 5.0:
@@ -141,7 +164,7 @@ TCEFORM.tt_content.header_layout {
 * Compatibility with TYPO3 12.4, 13.4 and 14.3 in one code base
 * The `content` argument of the headline ViewHelpers is escaped now (security fix, also part of 4.1.5 and 4.3.4)
 * The admin panel is ignored by removing it from the analysed page instead of hiding it via user TSconfig
-* Page cache is disabled for Semantilizer requests via the TYPO3 cache instruction (TYPO3 13+)
+* Page cache is reliably disabled for Semantilizer requests, also if `disableNoCacheParameter` is set
 
 ### Version 4.0:
 
