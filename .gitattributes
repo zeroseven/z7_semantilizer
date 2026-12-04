@@ -14,3 +14,5 @@
 /Resources/Private/JavaScript/Backend export-ignore
 /Resources/Private/Scss/Backend export-ignore
 /tsconfig.json export-ignore
+/Build export-ignore
+/phpstan.neon export-ignore

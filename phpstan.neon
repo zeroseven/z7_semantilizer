@@ -1,0 +1,15 @@
+parameters:
+  level: 5
+  paths:
+    - Classes
+    - Configuration
+  bootstrapFiles:
+    - Build/phpstan-bootstrap.php
+  reportUnmatchedIgnoredErrors: false
+  ignoreErrors:
+    # The extension supports TYPO3 12, 13 and 14 with one code base. Version specific code paths are guarded by
+    # class_exists(), interface_exists() or method_exists() checks and refer to classes or methods that are only
+    # available in some of the supported versions.
+    -
+      identifiers: [class.notFound, function.impossibleType, function.alreadyNarrowedType]
+      path: Classes/Events/ValidationEvent.php
