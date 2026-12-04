@@ -6,14 +6,18 @@ namespace Zeroseven\Semantilizer\Tests\Unit\ViewHelpers;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use TYPO3Fluid\Fluid\View\TemplateView;
 
 final class HeadlineViewHelperTest extends UnitTestCase
 {
+    protected bool $resetSingletonInstances = true;
+
     protected function tearDown(): void
     {
-        unset($GLOBALS['USER']['z7_semantilizer'], $GLOBALS['TYPO3_REQUEST']);
+        unset($GLOBALS['USER']['z7_semantilizer'], $GLOBALS['TYPO3_REQUEST'], $GLOBALS['BE_USER']);
         parent::tearDown();
     }
 
@@ -107,5 +111,57 @@ final class HeadlineViewHelperTest extends UnitTestCase
         $output = $this->render('<s:headline type="2" edit="tt_content:1:header_type">Text</s:headline>');
 
         self::assertStringNotContainsString('data-semantilizer', $output);
+    }
+
+    private function simulateSemantilizerRequest(string $headerValue): void
+    {
+        $backendUser = $this->createMock(BackendUserAuthentication::class);
+        $backendUser->method('check')->willReturn(true);
+        $GLOBALS['BE_USER'] = $backendUser;
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/', 'GET', null, ['X-Semantilizer' => $headerValue]);
+    }
+
+    private function getSemantilizerData(string $output): ?array
+    {
+        if (!preg_match('/data-semantilizer="([^"]*)"/', $output, $matches)) {
+            return null;
+        }
+
+        return json_decode(htmlspecialchars_decode($matches[1]), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    #[Test]
+    public function editSetupIsBoundToTheTokenOfTheSemantilizerRequest(): void
+    {
+        $token = str_repeat('0123456789abcdef', 2);
+        $this->simulateSemantilizerRequest($token);
+
+        $data = $this->getSemantilizerData($this->render('<s:headline type="2" edit="tx_test:5:header_type">Text</s:headline>'));
+
+        self::assertSame('tx_test', $data['table'] ?? null);
+        self::assertSame(5, $data['uid'] ?? null);
+        self::assertSame('header_type', $data['field'] ?? null);
+        self::assertSame($token, $data['token'] ?? null);
+    }
+
+    public static function invalidTokenDataProvider(): array
+    {
+        return [
+            'legacy header value' => ['true'],
+            'too short' => ['0123456789abcdef'],
+            'invalid characters' => [str_repeat('0123456789abcdeX', 2)],
+            'injected markup' => [str_repeat('0123456789abcdef', 2) . '"><b>'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidTokenDataProvider')]
+    public function noEditSetupWithoutValidToken(string $headerValue): void
+    {
+        $this->simulateSemantilizerRequest($headerValue);
+
+        $data = $this->getSemantilizerData($this->render('<s:headline type="2" relationId="r1" edit="tx_test:5:header_type">Text</s:headline>'));
+
+        self::assertSame(['relationId' => 'r1'], $data);
     }
 }

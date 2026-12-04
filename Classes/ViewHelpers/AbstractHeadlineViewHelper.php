@@ -142,6 +142,17 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         return $request instanceof ServerRequestInterface ? $request : null;
     }
 
+    /**
+     * The backend module sends a random token with each Semantilizer request. It is added to the edit setup, so the
+     * backend module only accepts edit setups rendered for this request and ignores forged ones in the page content.
+     */
+    protected function getSemantilizerToken(ServerRequestInterface $request): ?string
+    {
+        $token = $request->getHeaderLine('X-Semantilizer');
+
+        return preg_match('/^[a-f0-9]{32}$/', $token) ? $token : null;
+    }
+
     protected function renderHeadline(int $type, ?string $relationId = null): string
     {
         // Set content or abort if empty. The "content" argument is not escaped by Fluid, so escape it here.
@@ -173,9 +184,10 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         }
 
         // Add data attributes if the user is logged in and the Semantilizer has accessed the page
-        if ($this->backendUser && $this->getRequest()?->hasHeader('X-Semantilizer')) {
-            if ($editSetup = $this->getEditSetup()) {
-                $this->addSemantilizerData($editSetup);
+        $request = $this->getRequest();
+        if ($this->backendUser && $request?->hasHeader('X-Semantilizer')) {
+            if (($token = $this->getSemantilizerToken($request)) && ($editSetup = $this->getEditSetup())) {
+                $this->addSemantilizerData($editSetup + ['token' => $token]);
             }
 
             if (!empty($this->dataAttributes)) {
