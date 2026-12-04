@@ -24,7 +24,7 @@ export class Semantilizer {
 
   constructor(url: string, elementId: string, ...contentSelectors: string[]) {
     this.url = url;
-    this.contentSelectors = Cast.array(contentSelectors || 'body');
+    this.contentSelectors = contentSelectors.length ? contentSelectors : ['body'];
     this.module = new Module(document.getElementById(elementId), this);
     this.notification = new Notification(this);
     this.headlines = [];
@@ -49,6 +49,9 @@ export class Semantilizer {
           // Parse document
           const parser = new DOMParser();
           const doc = parser.parseFromString(request.responseText, 'text/html');
+
+          // Remove the admin panel, its headlines are not part of the page content
+          doc.querySelectorAll('[data-typo3-role="typo3-adminPanel"], #TSFE_ADMIN_PANEL_FORM').forEach(element => element.remove());
 
           // Find headlines in contents
           this.contentSelectors.map(selector => doc.querySelector(selector)).filter(container => container).forEach(container => {

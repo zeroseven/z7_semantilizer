@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Zeroseven\Semantilizer\ViewHelpers;
 
 use JsonException;
-use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
@@ -26,11 +26,19 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         $this->dataAttributes = [];
     }
 
+    public function initialize(): void
+    {
+        parent::initialize();
+
+        // ViewHelper instances can be reused, so reset collected data
+        $this->dataAttributes = [];
+    }
+
     public function initializeArguments(): void
     {
         parent::initializeArguments();
 
-        $this->registerUniversalTagAttributes();
+        // Universal tag attributes (class, id, …) are passed through as arbitrary tag attributes since Fluid 2.15
         $this->registerArgument('content', 'string', 'Header content');
         $this->registerArgument('relationId', 'string', 'Relation identifier for child and sibling viewHelpers');
         $this->registerArgument('edit', 'string|array', 'Content edit setup (Example "{table:\'tt_content\', uid:data.uid, field:\'header_type\'}" or "tt_content:{data.uid}:header_type")');
@@ -123,6 +131,17 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         return $GLOBALS['USER']['z7_semantilizer']['temp']['relations'][$relationId] ?? null;
     }
 
+    protected function getRequest(): ?ServerRequestInterface
+    {
+        if ($this->renderingContext->hasAttribute(ServerRequestInterface::class)) {
+            return $this->renderingContext->getAttribute(ServerRequestInterface::class);
+        }
+
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+
+        return $request instanceof ServerRequestInterface ? $request : null;
+    }
+
     protected function renderHeadline(int $type, ?string $relationId = null): string
     {
         // Set content or abort if empty. The "content" argument is not escaped by Fluid, so escape it here.
@@ -147,13 +166,14 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         }
 
         // Store the relation for sibling and child viewHelpers
-        if ($relationId !== null || $relationId = $this->arguments['relationId']) {
+        $relationId ??= $this->arguments['relationId'] ?? null;
+        if ($relationId !== null && $relationId !== '') {
             $this->addSemantilizerData(['relationId' => $relationId]);
             $this->storeRelation($relationId, $type);
         }
 
         // Add data attributes if the user is logged in and the Semantilizer has accessed the page
-        if ($this->backendUser && $GLOBALS['TYPO3_REQUEST'] instanceof RequestInterface && $GLOBALS['TYPO3_REQUEST']->getHeader('X-Semantilizer')) {
+        if ($this->backendUser && $this->getRequest()?->hasHeader('X-Semantilizer')) {
             if ($editSetup = $this->getEditSetup()) {
                 $this->addSemantilizerData($editSetup);
             }

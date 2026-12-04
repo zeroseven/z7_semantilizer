@@ -4,49 +4,69 @@ declare(strict_types=1);
 
 namespace Zeroseven\Semantilizer\Events;
 
-use JsonException;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Controller\Event\ModifyPageLayoutContentEvent;
+use TYPO3\CMS\Backend\Module\ModuleData;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheGroupException;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Fluid\View\AbstractTemplateView;
+use TYPO3\CMS\Core\View\ViewFactoryData;
+use TYPO3\CMS\Core\View\ViewFactoryInterface;
 use TYPO3\CMS\Fluid\View\StandaloneView;
 
 class ValidationEvent
 {
+    protected const TEMPLATE = 'EXT:z7_semantilizer/Resources/Private/Templates/Backend/PageHeader.html';
+
     protected const IGNORED_DOKTYPES = [
         PageRepository::DOKTYPE_LINK,
         PageRepository::DOKTYPE_SHORTCUT,
         PageRepository::DOKTYPE_BE_USER_SECTION,
         PageRepository::DOKTYPE_MOUNTPOINT,
         PageRepository::DOKTYPE_SPACER,
-        PageRepository::DOKTYPE_SYSFOLDER
+        PageRepository::DOKTYPE_SYSFOLDER,
+        255, // Recycler (removed in TYPO3 13, kept for TYPO3 12)
     ];
 
-    protected string $identifier;
-    protected PageRenderer $pageRenderer;
-    protected int $pageUid;
-    protected int $languageUid;
-    protected array $tsConfig;
+    protected int $pageUid = 0;
+    protected int $languageUid = 0;
+    protected array $tsConfig = [];
 
-    public function __construct()
+    public function __invoke(ModifyPageLayoutContentEvent $event): void
     {
-        $this->identifier = uniqid('js-', false);
-        $this->pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
-        $this->pageUid = (int)($_GET['id'] ?? 0);
-        $this->languageUid = (int)(BackendUtility::getModuleData([], null, 'web_layout')['language'] ?? 0);
+        $request = $event->getRequest();
+
+        $this->pageUid = (int)($request->getQueryParams()['id'] ?? 0);
+        $this->languageUid = $this->resolveLanguageUid($event, $request);
         $this->tsConfig = $this->getTsConfig();
+
+        $this->skipSemantilizer() || $event->addHeaderContent($this->render($request));
+    }
+
+    private function resolveLanguageUid(ModifyPageLayoutContentEvent $event, ServerRequestInterface $request): int
+    {
+        // TYPO3 >= 14: The page module provides a page context with the selected languages
+        if (method_exists($event, 'getPageContext')) {
+            return max(0, (int)$event->getPageContext()->getPrimaryLanguageId());
+        }
+
+        // TYPO3 12/13
+        $moduleData = $request->getAttribute('moduleData');
+
+        return $moduleData instanceof ModuleData ? max(0, (int)$moduleData->get('language')) : 0;
     }
 
     private function getTsConfig(): array
     {
-        if ($pagesTsConfig = BackendUtility::getPagesTSconfig($this->pageUid)) {
+        if ($this->pageUid > 0 && $pagesTsConfig = BackendUtility::getPagesTSconfig($this->pageUid)) {
             return $pagesTsConfig['tx_semantilizer.'] ?? [];
         }
 
@@ -55,11 +75,19 @@ class ValidationEvent
 
     private function getPageData(): ?array
     {
+        if ($this->pageUid <= 0 || !($backendUser = $this->getBackendUser())) {
+            return null;
+        }
+
+        if (!BackendUtility::readPageAccess($this->pageUid, $backendUser->getPagePermsClause(Permission::PAGE_SHOW))) {
+            return null;
+        }
+
         if ($this->languageUid > 0) {
             return BackendUtility::getRecordLocalization('pages', $this->pageUid, $this->languageUid)[0] ?? null;
         }
 
-        return BackendUtility::readPageAccess($this->pageUid, true) ?: null;
+        return BackendUtility::getRecord('pages', $this->pageUid) ?: null;
     }
 
     private function getPreviewUrl(): ?UriInterface
@@ -78,56 +106,70 @@ class ValidationEvent
             || empty($this->tsConfig)
 
             // The "doktype" must not be disabled
-            || in_array((int)($pageData['doktype'] ?? 0), array_merge(self::IGNORED_DOKTYPES, GeneralUtility::intExplode(',', ($this->tsConfig['disabledDoktypes'] ?? ''))), true)
+            || in_array((int)($pageData['doktype'] ?? 0), array_merge(self::IGNORED_DOKTYPES, GeneralUtility::intExplode(',', (string)($this->tsConfig['disabledDoktypes'] ?? ''), true)), true)
 
             // The page uid must not be disabled
-            || in_array($this->pageUid, GeneralUtility::intExplode(',', ($this->tsConfig['disabledPages'] ?? '')), true);
+            || in_array($this->pageUid, GeneralUtility::intExplode(',', (string)($this->tsConfig['disabledPages'] ?? ''), true), true);
     }
 
     private function clearCache(): void
     {
         try {
             GeneralUtility::makeInstance(CacheManager::class)->flushCachesInGroupByTags('pages', ['pageId_' . $this->pageUid]);
-        } catch (NoSuchCacheGroupException $e) {
+        } catch (NoSuchCacheGroupException) {
         }
     }
 
-    private function createView(): AbstractTemplateView
+    private function renderView(ServerRequestInterface $request, string $identifier): string
     {
-        $view = GeneralUtility::makeInstance(StandaloneView::class);
-        $view->setTemplatePathAndFilename(GeneralUtility::getFileAbsFileName('EXT:z7_semantilizer/Resources/Private/Templates/Backend/PageHeader.html'));
-        $view->assign('identifier', $this->identifier);
+        // TYPO3 >= 13
+        if (interface_exists(ViewFactoryInterface::class)) {
+            $view = GeneralUtility::makeInstance(ViewFactoryInterface::class)->create(new ViewFactoryData(
+                templatePathAndFilename: GeneralUtility::getFileAbsFileName(self::TEMPLATE),
+                request: $request,
+            ));
+            $view->assign('identifier', $identifier);
 
-        return $view;
+            return $view->render();
+        }
+
+        // TYPO3 12
+        $view = GeneralUtility::makeInstance(StandaloneView::class);
+        $view->setTemplatePathAndFilename(GeneralUtility::getFileAbsFileName(self::TEMPLATE));
+        $view->setRequest($request);
+        $view->assign('identifier', $identifier);
+
+        return $view->render();
     }
 
-    /** @throws JsonException */
-    private function render(): string
+    private function render(ServerRequestInterface $request): string
     {
         // Define JavaScript parameters
         $url = (string)$this->getPreviewUrl();
-        $id = $this->identifier;
-        $contentSelectors = GeneralUtility::trimExplode(',', ($this->tsConfig['contentSelectors'] ?? ''));
+        $identifier = uniqid('js-', false);
+        $contentSelectors = GeneralUtility::trimExplode(',', (string)($this->tsConfig['contentSelectors'] ?? ''), true);
 
         // Configure page renderer
-        $this->pageRenderer->addCssFile('EXT:z7_semantilizer/Resources/Public/Css/Backend/Styles.css');
-        $this->pageRenderer->addInlineLanguageLabelFile('EXT:z7_semantilizer/Resources/Private/Language/locallang.xlf', 'overview');
-        $this->pageRenderer->addInlineLanguageLabelFile('EXT:z7_semantilizer/Resources/Private/Language/locallang.xlf', 'notification');
+        $pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
+        $pageRenderer->addCssFile('EXT:z7_semantilizer/Resources/Public/Css/Backend/Styles.css');
+        $pageRenderer->addInlineLanguageLabelFile('EXT:z7_semantilizer/Resources/Private/Language/locallang.xlf', 'overview');
+        $pageRenderer->addInlineLanguageLabelFile('EXT:z7_semantilizer/Resources/Private/Language/locallang.xlf', 'notification');
 
         // Load module
-        $target = JavaScriptModuleInstruction::create('@zeroseven/semantilizer/Semantilizer.js', 'Semantilizer')->instance($url, $id, ...$contentSelectors);
-        $this->pageRenderer->getJavaScriptRenderer()->addJavaScriptModuleInstruction($target);
+        $target = JavaScriptModuleInstruction::create('@zeroseven/semantilizer/Semantilizer.js', 'Semantilizer')->instance($url, $identifier, ...$contentSelectors);
+        $pageRenderer->getJavaScriptRenderer()->addJavaScriptModuleInstruction($target);
 
         // Clear frontend cache
         $this->clearCache();
 
         // Render view
-        return $this->createView()->render();
+        return $this->renderView($request, $identifier);
     }
 
-    /** @throws JsonException */
-    public function __invoke(ModifyPageLayoutContentEvent $event): void
+    private function getBackendUser(): ?BackendUserAuthentication
     {
-        $this->skipSemantilizer() || $event->addHeaderContent($this->render());
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+
+        return $backendUser instanceof BackendUserAuthentication ? $backendUser : null;
     }
 }

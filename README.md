@@ -67,6 +67,9 @@ about the current headlines.
 request is made by the Semantilizer. Adding to that, a background check regarding the required editor access rights will
 be made._
 
+:warning: _The `content` argument is rendered as plain text and HTML special characters are escaped. If a headline needs
+markup (e.g. a link), pass it as child content instead._
+
 ### Deactivate the Semantilizer
 
 Let's take a detail page of the "news" extension: It can make sense to deactivate the Semantilizer. On a page like this,
@@ -132,6 +135,13 @@ TCEFORM.tt_content.header_layout {
 ```
 
 ## Release notes:
+
+### Version 5.0:
+
+* Compatibility with TYPO3 12.4, 13.4 and 14.3 in one code base
+* The `content` argument of the headline ViewHelpers is escaped now (security fix, also part of 4.1.5 and 4.3.4)
+* The admin panel is ignored by removing it from the analysed page instead of hiding it via user TSconfig
+* Page cache is disabled for Semantilizer requests via the TYPO3 cache instruction (TYPO3 13+)
 
 ### Version 4.0:
 

@@ -24,12 +24,16 @@
     "docs": "https://github.com/zeroseven/z7_semantilizer/blob/master/README.md"
   },
   "require": {
-    "typo3/cms-core": "^13.1",
-    "ext-json": "*"
+    "php": "^8.1",
+    "typo3/cms-backend": "^12.4 || ^13.4 || ^14.3",
+    "typo3/cms-core": "^12.4 || ^13.4 || ^14.3",
+    "typo3/cms-fluid": "^12.4 || ^13.4 || ^14.3",
+    "typo3/cms-frontend": "^12.4 || ^13.4 || ^14.3"
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3",
-    "php-parallel-lint/php-parallel-lint": "^1.2"
+    "php-parallel-lint/php-parallel-lint": "^1.4",
+    "phpstan/phpstan": "^2.1"
   },
   "suggest": {
     "typo3/cms-fluid-styled-content": "*"
@@ -52,18 +56,15 @@
       "@test-php-lint",
       "@test-php-cs-fixer"
     ],
-    "post-autoload-dump": [
-      "TYPO3\\TestingFramework\\Composer\\ExtensionTestEnvironment::prepare"
-    ],
     "test-php-lint": [
       ".Build/bin/parallel-lint ./Classes/",
       ".Build/bin/parallel-lint ./Configuration/"
     ],
     "test-php-cs-fixer": [
-      "php-cs-fixer fix -v --dry-run --using-cache no --diff"
+      ".Build/bin/php-cs-fixer fix -v --dry-run --using-cache no --diff"
     ],
     "test-php-cs-fixer-fix": [
-      "php-cs-fixer fix -v --using-cache false"
+      ".Build/bin/php-cs-fixer fix -v --using-cache no"
     ],
     "prepare-release": [
       "rm .editorconfig",
@@ -76,7 +77,9 @@
       "rm gulpfile.js",
       "rm package-lock.json",
       "rm package.json",
-      "rm tsconfig.json"
+      "rm tsconfig.json",
+      "rm phpstan.neon",
+      "rm -rf Build"
     ]
   },
   "extra": {
