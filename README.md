@@ -157,6 +157,16 @@ broken heading structures, a heading from the rich text editor and HTML injectio
 Without ELTS credentials (`auth.json` with `http-basic.elts.typo3.com`), TYPO3 12.4 is installed from the public
 releases, which are affected by known security issues. Use these instances for local testing only.
 
+Quality checks and tests run against the TYPO3 version installed in `.Build` (switch it with
+`composer update --with "typo3/cms-core:^12.4" -W`):
+
+```bash
+ddev composer check     # composer normalize, PHP lint, PHP-CS-Fixer, PHPStan
+ddev composer fix       # apply composer normalize and PHP-CS-Fixer
+ddev composer test      # unit tests
+ddev composer security  # composer audit (13.4 / 14.3)
+```
+
 ## Release notes:
 
 ### Version 5.0:

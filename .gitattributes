@@ -17,3 +17,4 @@
 /Build export-ignore
 /phpstan.neon export-ignore
 /.ddev export-ignore
+/Tests export-ignore

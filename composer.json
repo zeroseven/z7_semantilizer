@@ -1,8 +1,8 @@
 {
   "name": "zeroseven/z7-semantilizer",
+  "description": "Simplify your semantic heading structure.",
   "license": "GPL-2.0-only",
   "type": "typo3-cms-extension",
-  "description": "Simplify your semantic heading structure.",
   "authors": [
     {
       "name": "zeroseven design studios GmbH",
@@ -31,9 +31,11 @@
     "typo3/cms-frontend": "^12.4 || ^13.4 || ^14.3"
   },
   "require-dev": {
-    "friendsofphp/php-cs-fixer": "^3",
-    "php-parallel-lint/php-parallel-lint": "^1.4",
-    "phpstan/phpstan": "^2.1"
+    "ergebnis/composer-normalize": "^2.48",
+    "friendsofphp/php-cs-fixer": "^3.0",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5 || ^11.5",
+    "typo3/testing-framework": "^8.3 || ^9.0"
   },
   "suggest": {
     "typo3/cms-fluid-styled-content": "*"
@@ -43,29 +45,54 @@
       "Zeroseven\\Semantilizer\\": "Classes"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "Zeroseven\\Semantilizer\\Tests\\": "Tests/"
+    }
+  },
   "config": {
-    "vendor-dir": ".Build/vendor",
-    "bin-dir": ".Build/bin",
     "allow-plugins": {
+      "ergebnis/composer-normalize": true,
       "typo3/class-alias-loader": true,
       "typo3/cms-composer-installers": true
+    },
+    "audit": {
+      "block-insecure": false,
+      "block-abandoned": false
+    },
+    "bin-dir": ".Build/bin",
+    "lock": false,
+    "sort-packages": true,
+    "vendor-dir": ".Build/vendor"
+  },
+  "extra": {
+    "typo3/cms": {
+      "extension-key": "z7_semantilizer",
+      "web-dir": ".Build"
     }
   },
   "scripts": {
-    "test": [
-      "@test-php-lint",
-      "@test-php-cs-fixer"
+    "check": [
+      "@check:composer",
+      "@check:php"
     ],
-    "test-php-lint": [
-      ".Build/bin/parallel-lint ./Classes/",
-      ".Build/bin/parallel-lint ./Configuration/"
+    "check:composer": [
+      "@composer validate --strict --no-check-lock",
+      "@composer normalize --no-check-lock --dry-run"
     ],
-    "test-php-cs-fixer": [
-      ".Build/bin/php-cs-fixer fix -v --dry-run --using-cache no --diff"
+    "check:php": [
+      "@check:php:lint",
+      "@check:php:cs",
+      "@check:php:stan"
     ],
-    "test-php-cs-fixer-fix": [
-      ".Build/bin/php-cs-fixer fix -v --using-cache no"
+    "check:php:cs": "php-cs-fixer fix --dry-run --diff --using-cache no",
+    "check:php:lint": "find Classes Configuration Tests Build -name '*.php' -print0 | xargs -0 -n1 php -l",
+    "check:php:stan": "phpstan analyse --configuration=Build/phpstan.neon --memory-limit=1G --no-progress",
+    "fix": [
+      "@fix:php:cs",
+      "@composer normalize --no-check-lock"
     ],
+    "fix:php:cs": "php-cs-fixer fix --using-cache no",
     "prepare-release": [
       "rm .editorconfig",
       "rm .gitattributes",
@@ -78,14 +105,14 @@
       "rm package-lock.json",
       "rm package.json",
       "rm tsconfig.json",
-      "rm phpstan.neon",
-      "rm -rf Build"
-    ]
-  },
-  "extra": {
-    "typo3/cms": {
-      "web-dir": ".Build",
-      "extension-key": "z7_semantilizer"
-    }
+      "rm -rf Build",
+      "rm -rf .ddev",
+      "rm -rf Tests"
+    ],
+    "security": "@composer audit",
+    "test": [
+      "@test:unit"
+    ],
+    "test:unit": "Build/Scripts/run-tests.sh unit"
   }
 }
