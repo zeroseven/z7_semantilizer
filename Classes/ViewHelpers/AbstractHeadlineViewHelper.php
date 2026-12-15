@@ -123,10 +123,27 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         return $GLOBALS['USER']['z7_semantilizer']['temp']['relations'][$relationId] ?? null;
     }
 
+    /**
+     * The backend module sends a random token with each Semantilizer request. It is added to the edit setup, so the
+     * backend module only accepts edit setups rendered for this request and ignores forged ones in the page content.
+     */
+    protected function getSemantilizerToken(RequestInterface $request): ?string
+    {
+        $token = $request->getHeaderLine('X-Semantilizer');
+
+        return preg_match('/^[a-f0-9]{32}$/', $token) ? $token : null;
+    }
+
     protected function renderHeadline(int $type, ?string $relationId = null): string
     {
-        // Set content or abort if empty
-        if ($content = trim((string)($this->arguments['content'] ?: $this->renderChildren()))) {
+        // Set content or abort if empty. The "content" argument is not escaped by Fluid, so escape it here.
+        // Child content has already been escaped by Fluid and may contain intended markup (e.g. links).
+        $contentArgument = (string)($this->arguments['content'] ?? '');
+        $content = $contentArgument !== ''
+            ? htmlspecialchars($contentArgument, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+            : (string)$this->renderChildren();
+
+        if ($content = trim($content)) {
             $this->tag->setContent($content);
         } else {
             return '';
@@ -148,8 +165,8 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
 
         // Add data attributes if the user is logged in and the Semantilizer has accessed the page
         if ($this->backendUser && $GLOBALS['TYPO3_REQUEST'] instanceof RequestInterface && $GLOBALS['TYPO3_REQUEST']->getHeader('X-Semantilizer')) {
-            if ($editSetup = $this->getEditSetup()) {
-                $this->addSemantilizerData($editSetup);
+            if (($token = $this->getSemantilizerToken($GLOBALS['TYPO3_REQUEST'])) && ($editSetup = $this->getEditSetup())) {
+                $this->addSemantilizerData($editSetup + ['token' => $token]);
             }
 
             if (!empty($this->dataAttributes)) {
