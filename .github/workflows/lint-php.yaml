@@ -18,29 +18,20 @@ jobs:
         php-versions: [ 8.1 ]
     steps:
       - name: Checkout
-        uses: actions/checkout@v1
+        uses: actions/checkout@v4
       - name: "Install PHP"
         uses: shivammathur/setup-php@v2
         with:
           php-version: "${{ matrix.php-versions }}"
-      - name: "Cache composer dependencies"
-        uses: actions/cache@v1
-        with:
-          path: ~/.composer/cache
-          key: php-${{ matrix.php-versions }}
-            -composer-${{ hashFiles('composer.json') }}
-          restore-keys: |
-            php-${{ matrix.php-versions }}-composer-
-      - name: "Install composer dependencies"
-        run: composer install --no-progress
+          tools: parallel-lint
       - name: "Run PHP lint"
-        run: "composer run-script test-php-lint"
+        run: parallel-lint Classes Configuration
 
   php-cs-fixer:
     name: "PHP-CS-Fixer"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref }}
       - name: "Run php-cs-fixer"
