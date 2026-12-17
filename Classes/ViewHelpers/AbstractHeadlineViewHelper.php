@@ -6,6 +6,7 @@ namespace Zeroseven\Semantilizer\ViewHelpers;
 
 use JsonException;
 use Psr\Http\Message\RequestInterface;
+use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
@@ -30,7 +31,6 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
     {
         parent::initializeArguments();
 
-        $this->registerUniversalTagAttributes();
         $this->registerArgument('content', 'string', 'Header content');
         $this->registerArgument('relationId', 'string', 'Relation identifier for child and sibling viewHelpers');
         $this->registerArgument('edit', 'string|array', 'Content edit setup (Example "{table:\'tt_content\', uid:data.uid, field:\'header_type\'}" or "tt_content:{data.uid}:header_type")');
@@ -44,7 +44,7 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
             return [
                 'table' => $value['table'] ?? null,
                 'uid' => (int)($value['uid'] ?? 0),
-                'field' => $value['field'] ?? null
+                'field' => $value['field'] ?? null,
             ];
         }
 
@@ -52,7 +52,7 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
             return [
                 'table' => $matches[1],
                 'uid' => (int)$matches[2],
-                'field' => $matches[3] ?? null
+                'field' => $matches[3] ?? null,
             ];
         }
 
@@ -72,8 +72,8 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         // Get localized uid
         try {
             if (($languageUid = GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('language', 'id'))
-                && ($localizedRecord = BackendUtility::getRecordLocalization($table, $uid, $languageUid))
-                && ($localizedUid = reset($localizedRecord)['uid'] ?? null)
+                && ($localizedRecord = GeneralUtility::makeInstance(LocalizationRepository::class)->getRecordTranslation($table, $uid, $languageUid))
+                && ($localizedUid = $localizedRecord->getUid())
             ) {
                 $uid = (int)$localizedUid;
             }
@@ -100,7 +100,7 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         return array_filter([
             'table' => $table,
             'uid' => $uid,
-            'field' => $field
+            'field' => $field,
         ]);
     }
 

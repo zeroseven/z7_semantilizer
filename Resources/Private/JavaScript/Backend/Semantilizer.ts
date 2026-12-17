@@ -22,6 +22,7 @@ export class Semantilizer {
   public readonly headlines: Headline[];
   public readonly issues: Issue[];
   public token: string;
+  private readonly details: HTMLElement | null;
 
   constructor(url: string, elementId: string, ...contentSelectors: string[]) {
     this.url = url;
@@ -30,6 +31,7 @@ export class Semantilizer {
     this.notification = new Notification(this);
     this.headlines = [];
     this.issues = [];
+    this.details = document.getElementById(elementId)?.closest('.semantilizer-details') || null;
 
     // Bind methods
     this.validate = this.validate.bind(this);
@@ -54,9 +56,17 @@ export class Semantilizer {
           const parser = new DOMParser();
           const doc = parser.parseFromString(request.responseText, 'text/html');
 
+          // Templates output some headlines twice (desktop and mobile copy), list them only once (visionbites)
+          const seen = new Set<string>();
+          const isCopy = (headline: Headline): boolean => {
+            const key = [headline.edit.table, headline.edit.uid, headline.edit.field, headline.text.replace(/\s+/g, ' ').trim()].join('|');
+
+            return headline.isEditableRecord() && (seen.has(key) || !seen.add(key));
+          };
+
           // Find headlines in contents
           this.contentSelectors.map(selector => doc.querySelector(selector)).filter(container => container).forEach(container => {
-            this.headlines.push(...Cast.array((container || doc).querySelectorAll('h1, h2, h3, h4, h5, h6')).map(node => new Headline(node, this)));
+            this.headlines.push(...Cast.array((container || doc).querySelectorAll('h1, h2, h3, h4, h5, h6')).map(node => new Headline(node, this)).filter(headline => !isCopy(headline)));
           });
         }
 
@@ -116,8 +126,17 @@ export class Semantilizer {
     }
   }
 
+  // Colour the collapsed summary so the result is visible without opening it (visionbites)
+  private setState(state: 'success' | 'warning' | 'error' | ''): void {
+    if (this.details) {
+      this.details.classList.remove('semantilizer-details--success', 'semantilizer-details--warning', 'semantilizer-details--error');
+      state && this.details.classList.add('semantilizer-details--' + state);
+    }
+  }
+
   private validate(): void {
     this.validateStructure();
+    this.setState(this.issues.length ? 'warning' : (this.headlines.length ? 'success' : ''));
     this.module.drawStructure();
     this.notification.hideAll();
     this.notification.autoload.enabled() && this.notification.showIssues();
@@ -132,6 +151,7 @@ export class Semantilizer {
       } else {
         this.notification.hideAll();
         this.module.drawError();
+        this.setState('error');
       }
     });
   }

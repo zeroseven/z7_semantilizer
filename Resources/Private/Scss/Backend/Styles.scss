@@ -213,3 +213,69 @@ $overview-control-width: 36px;
   max-width: 100%;
   transform: translateX(-50%) translateY(-50%);
 }
+
+// Collapsible wrapper (visionbites): structure only visible after click, no layout shift on load
+.semantilizer-details {
+  margin: 0 0 var(--pagemodule-element-spacing, 1rem) 0;
+  border: 1px solid var(--pagemodule-grid-border-color);
+  border-radius: var(--pagemodule-grid-border-radius);
+  overflow: hidden;
+
+  &__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    cursor: pointer;
+    padding: .75rem 1rem;
+    font-weight: 700;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // Chevron on the right, points up when open
+    &::after {
+      content: "";
+      width: .5em;
+      height: .5em;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+      transition: transform .2s;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+  }
+
+  &[open] > &__summary::after {
+    transform: rotate(-135deg);
+  }
+
+  &__body {
+    padding: 1rem;
+
+    p:first-child {
+      margin-top: 0;
+    }
+  }
+
+  // Set by Semantilizer.ts: no issues -> success, issues found -> warning, page could not be fetched -> error
+  &--success > &__summary {
+    color: var(--typo3-state-success-color);
+    background: var(--typo3-state-success-bg);
+  }
+
+  &--warning > &__summary {
+    color: var(--typo3-state-warning-color);
+    background: var(--typo3-state-warning-bg);
+  }
+
+  &--error > &__summary {
+    color: var(--typo3-state-danger-color);
+    background: var(--typo3-state-danger-bg);
+  }
+}

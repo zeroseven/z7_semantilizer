@@ -4,7 +4,7 @@
 		<header/>
 		<body>
 			<trans-unit id="overview.title">
-				<source>Headline structure</source>
+				<source>Headline overview</source>
 			</trans-unit>
 			<trans-unit id="overview.empty">
 				<source>There are no created headlines on this page yet.</source>
