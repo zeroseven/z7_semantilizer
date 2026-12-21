@@ -9,11 +9,14 @@ use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Controller\Event\ModifyPageLayoutContentEvent;
 use TYPO3\CMS\Backend\Module\ModuleData;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
+use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheGroupException;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\Http\NormalizedParams;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
@@ -91,9 +94,34 @@ class ValidationEvent
         return BackendUtility::getRecord('pages', $this->pageUid) ?: null;
     }
 
-    private function getPreviewUrl(): ?UriInterface
+    private function getPreviewUrl(ServerRequestInterface $request): ?UriInterface
     {
-        return PreviewUriBuilder::create($this->pageUid)->withLanguage($this->languageUid)->buildUri();
+        $previewUrl = PreviewUriBuilder::create($this->pageUid)->withLanguage($this->languageUid)->buildUri();
+
+        // The browser cannot load pages of other domains, so let the backend do it
+        if ($previewUrl !== null && !$this->isSameOrigin($previewUrl, $request)) {
+            return GeneralUtility::makeInstance(UriBuilder::class)->buildUriFromRoute('ajax_semantilizer_preview', [
+                'page' => $this->pageUid,
+                'language' => $this->languageUid,
+            ]);
+        }
+
+        return $previewUrl;
+    }
+
+    private function isSameOrigin(UriInterface $url, ServerRequestInterface $request): bool
+    {
+        if ($url->getHost() === '') {
+            return true;
+        }
+
+        // The normalized params respect the configuration of reverse proxies
+        $normalizedParams = $request->getAttribute('normalizedParams');
+        $backendUrl = $normalizedParams instanceof NormalizedParams ? new Uri($normalizedParams->getRequestHost()) : $request->getUri();
+
+        return ($url->getScheme() ?: $backendUrl->getScheme()) === $backendUrl->getScheme()
+            && strcasecmp($url->getHost(), $backendUrl->getHost()) === 0
+            && $url->getPort() === $backendUrl->getPort();
     }
 
     private function skipSemantilizer(): bool
@@ -146,7 +174,7 @@ class ValidationEvent
     private function render(ServerRequestInterface $request): string
     {
         // Define JavaScript parameters
-        $url = (string)$this->getPreviewUrl();
+        $url = (string)$this->getPreviewUrl($request);
         $identifier = uniqid('js-', false);
         $contentSelectors = GeneralUtility::trimExplode(',', (string)($this->tsConfig['contentSelectors'] ?? ''), true);
 

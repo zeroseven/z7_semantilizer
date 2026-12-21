@@ -9,6 +9,8 @@ export interface Seed {
   adminPage: number;
   linkPage: number;
   legitHeadline: number;
+  multisitePage: number;
+  multisiteHeadline: number;
 }
 
 const major = (testInfo: TestInfo): string => String(testInfo.project.metadata.major);

@@ -26,7 +26,8 @@ if (getenv('IS_DDEV_PROJECT') === 'true') {
         'SYS' => [
             'devIPmask' => '*',
             'displayErrors' => 1,
-            'trustedHostsPattern' => '^v(?:12|13|14)\.' . preg_quote(getenv('DDEV_SITENAME') ?: 'z7-semantilizer', '/') . '\.' . preg_quote(getenv('DDEV_TLD') ?: 'ddev.site', '/') . '$',
+            // The second domain belongs to the multisite test, see Build/Ddev/seed-e2e.php
+            'trustedHostsPattern' => '^v(?:12|13|14)\.(?:semantilizer-multisite|' . preg_quote(getenv('DDEV_SITENAME') ?: 'z7-semantilizer', '/') . ')\.' . preg_quote(getenv('DDEV_TLD') ?: 'ddev.site', '/') . '$',
         ],
         'MAIL' => [
             'transport' => 'smtp',

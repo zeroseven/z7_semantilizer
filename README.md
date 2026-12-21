@@ -36,6 +36,14 @@ overview of a page and its structure, and easily adjust the headline hierarchy u
 The overview is collapsed as long as the headline structure is valid. If there are issues or the page could not be
 loaded, it opens itself. The color and the text of the status show the result at a glance.
 
+### Multiple domains
+
+Pages can run on other domains than the TYPO3 backend. The browser is not allowed to read such pages, so the backend loads
+them on the server and passes the session of the backend user. No webserver, CORS or CSP configuration is needed, but:
+
+* The domains must be part of the site configuration (base of the site or of a language)
+* The server must be able to reach these domains, incl. a valid certificate
+
 ### Validation
 
 When displaying the headline structure of a page, the Semantilizer loads its frontend rather than just crawling
@@ -197,6 +205,7 @@ Types of the TYPO3 backend modules used by the extension are declared in `Build/
 * The admin panel is ignored by removing it from the analysed page instead of hiding it via user TSconfig
 * The overview in the page module is collapsible and shows the result as a colored status. It opens itself if there are
   issues (based on an idea and work by Lukas Dörr, visionbites GmbH)
+* Pages on other domains than the backend are loaded by the backend. This replaces the CORS headers of version 4.1.4
 * Page cache is reliably disabled for Semantilizer requests, also if `disableNoCacheParameter` is set
 
 ### Version 4.0:

@@ -8,7 +8,9 @@ declare(strict_types=1);
  * Runs inside a TYPO3 test instance, see Tests/E2E/support.ts.
  */
 
+use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -29,7 +31,7 @@ $now = time();
 $pagePrefix = 'E2E ';
 
 $rootPage = (int)$connectionPool->getConnectionForTable('pages')
-    ->select(['uid'], 'pages', ['is_siteroot' => 1, 'deleted' => 0, 'sys_language_uid' => 0])
+    ->select(['uid'], 'pages', ['is_siteroot' => 1, 'deleted' => 0, 'sys_language_uid' => 0], [], ['uid' => 'ASC'])
     ->fetchOne();
 $template = (int)$connectionPool->getConnectionForTable('sys_template')
     ->select(['uid'], 'sys_template', ['title' => 'Semantilizer test setup', 'deleted' => 0])
@@ -131,4 +133,31 @@ $addForgedHeading(
     'Forged headline'
 );
 
-echo json_encode(compact('victimPage', 'victimUser', 'template', 'hiddenPage', 'adminPage', 'linkPage', 'legitHeadline'), JSON_THROW_ON_ERROR) . "\n";
+// Second site on another domain than the backend. The domain is only requested by the server,
+// not by the browser, and answered by the web container directly (HTTP, without the DDEV router)
+$multisiteRoot = (int)$pages->select(['uid'], 'pages', ['slug' => '/', 'title' => 'Multisite', 'deleted' => 0])->fetchOne();
+if ($multisiteRoot === 0) {
+    $pages->insert('pages', ['pid' => 0, 'title' => 'Multisite', 'slug' => '/', 'doktype' => 1, 'is_siteroot' => 1, 'sorting' => 5000, 'tstamp' => $now, 'crdate' => $now, 'perms_userid' => 1, 'perms_user' => 31]);
+    $multisiteRoot = (int)$pages->lastInsertId();
+    $templates = $connectionPool->getConnectionForTable('sys_template');
+    $templateRow = $templates->select(['*'], 'sys_template', ['uid' => $template])->fetchAssociative();
+    unset($templateRow['uid']);
+    $templates->insert('sys_template', array_merge($templateRow, ['pid' => $multisiteRoot, 'title' => 'Multisite']));
+}
+$multisitePage = $multisiteRoot;
+$content->delete('tt_content', ['pid' => $multisitePage]);
+$addContent($multisitePage, ['header' => 'Multisite headline', 'header_type' => 1]);
+$multisiteHeadline = $addContent($multisitePage, ['header' => 'Second multisite headline', 'header_type' => 2]);
+
+$siteConfiguration = getcwd() . '/config/sites/multisite/config.yaml';
+if (!is_file($siteConfiguration)) {
+    mkdir(dirname($siteConfiguration), 0775, true);
+    file_put_contents($siteConfiguration, Yaml::dump([
+        'rootPageId' => $multisiteRoot,
+        'base' => 'http://v' . getenv('INSTANCE_MAJOR') . '.semantilizer-multisite.ddev.site/',
+        'languages' => [['languageId' => 0, 'title' => 'English', 'enabled' => true, 'base' => '/', 'locale' => 'en_US.UTF-8', 'navigationTitle' => 'English', 'flag' => 'us']],
+    ], 4));
+    GeneralUtility::makeInstance(CacheManager::class)->flushCaches();
+}
+
+echo json_encode(compact('victimPage', 'victimUser', 'template', 'hiddenPage', 'adminPage', 'linkPage', 'legitHeadline', 'multisitePage', 'multisiteHeadline'), JSON_THROW_ON_ERROR) . "\n";
