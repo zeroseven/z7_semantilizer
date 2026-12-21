@@ -6,6 +6,10 @@ return [
             'target' => \Zeroseven\Semantilizer\Middleware\CacheControl::class,
             'after' => [
                 'typo3/cms-frontend/tsfe'
+            ],
+            // The page cache is read in this middleware, so it must be disabled before
+            'before' => [
+                'typo3/cms-frontend/prepare-tsfe-rendering'
             ]
         ],
         'zeroseven/z7_semantilizer/cors-headers' => [
