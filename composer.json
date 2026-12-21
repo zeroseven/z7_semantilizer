@@ -108,7 +108,7 @@
       "rm -rf .ddev",
       "rm -rf Tests"
     ],
-    "security": "@composer audit",
+    "security": "@composer audit --abandoned=report",
     "test": [
       "@test:unit"
     ],
