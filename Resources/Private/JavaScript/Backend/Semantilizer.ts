@@ -1,6 +1,7 @@
 import {Headline} from "@zeroseven/semantilizer/Headline.js";
 import {Module} from "@zeroseven/semantilizer/Module.js";
 import {Notification} from "@zeroseven/semantilizer/Notification.js";
+import {Panel} from "@zeroseven/semantilizer/Panel.js";
 import {Cast} from "@zeroseven/semantilizer/Cast.js";
 import {Issue} from "@zeroseven/semantilizer/Issue.js";
 import AjaxDataHandler from "@typo3/backend/ajax-data-handler.js";
@@ -11,6 +12,7 @@ export class Semantilizer {
   public readonly contentSelectors: string[];
   public readonly module: Module;
   public readonly notification: Notification;
+  private readonly panel: Panel;
   public readonly headlines: Headline[];
   public readonly issues: Issue[];
   public token: string;
@@ -20,6 +22,7 @@ export class Semantilizer {
     this.contentSelectors = contentSelectors.length ? contentSelectors : ['body'];
     this.module = new Module(document.getElementById(elementId), this);
     this.notification = new Notification(this);
+    this.panel = new Panel(document.getElementById(elementId));
     this.headlines = [];
     this.issues = [];
 
@@ -111,8 +114,19 @@ export class Semantilizer {
     }
   }
 
+  private updatePanel(): void {
+    const affectedHeadlines = this.headlines.filter(headline => headline.hasIssues()).length;
+
+    if (affectedHeadlines) {
+      this.panel.setState('warning', affectedHeadlines);
+    } else {
+      this.panel.setState(this.headlines.length ? 'success' : 'empty');
+    }
+  }
+
   private validate(): void {
     this.validateStructure();
+    this.updatePanel();
     this.module.drawStructure();
     this.notification.hideAll();
     this.notification.autoload.enabled() && this.notification.showIssues();
@@ -127,6 +141,7 @@ export class Semantilizer {
       } else {
         this.notification.hideAll();
         this.module.drawError();
+        this.panel.setState('error');
       }
     });
   }

@@ -31,6 +31,11 @@ overview of a page and its structure, and easily adjust the headline hierarchy u
 
 ![semantic overview](./Resources/Public/Images/overview.png)
 
+### Overview
+
+The overview is collapsed as long as the headline structure is valid. If there are issues or the page could not be
+loaded, it opens itself. The color and the text of the status show the result at a glance.
+
 ### Validation
 
 When displaying the headline structure of a page, the Semantilizer loads its frontend rather than just crawling
@@ -190,6 +195,8 @@ Types of the TYPO3 backend modules used by the extension are declared in `Build/
 * Compatibility with TYPO3 12.4, 13.4 and 14.3 in one code base
 * The `content` argument of the headline ViewHelpers is escaped now (security fix, also part of 4.1.5 and 4.3.4)
 * The admin panel is ignored by removing it from the analysed page instead of hiding it via user TSconfig
+* The overview in the page module is collapsible and shows the result as a colored status. It opens itself if there are
+  issues (based on an idea and work by Lukas Dörr, visionbites GmbH)
 * Page cache is reliably disabled for Semantilizer requests, also if `disableNoCacheParameter` is set
 
 ### Version 4.0:

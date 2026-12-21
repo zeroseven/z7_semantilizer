@@ -13,7 +13,7 @@ interface Request {
  * Replaces XMLHttpRequest. The response is built from the request, so the page can echo the token like the
  * headline ViewHelpers do.
  */
-function fakePreview(render: (request: Request) => string): Request[] {
+function fakePreview(render: (request: Request) => string, status = () => 200): Request[] {
   const requests: Request[] = [];
 
   class FakeXMLHttpRequest {
@@ -35,7 +35,7 @@ function fakePreview(render: (request: Request) => string): Request[] {
       requests.push(this.request);
       this.responseText = render(this.request);
       this.readyState = 4;
-      this.status = 200;
+      this.status = status();
       setTimeout(() => this.onreadystatechange && this.onreadystatechange(), 0);
     }
   }
@@ -133,5 +133,99 @@ describe('Semantilizer', () => {
 
     expect(AjaxDataHandler.process).toHaveBeenCalledTimes(1);
     expect(AjaxDataHandler.process).toHaveBeenCalledWith({data: {tt_content: {10: {header_type: 2}, 11: {header_type: 2}}}});
+  });
+});
+
+describe('Collapsible overview', () => {
+  let content: string;
+  let status: number;
+
+  const panel = () => document.querySelector('details');
+  const statusText = () => document.querySelector('.semantilizer-panel__status').textContent;
+  const valid = '<h1>Main headline</h1><h2>Second level</h2>';
+  const invalid = '<h1>Main headline</h1><h3>Skipped level</h3>';
+
+  async function load(html: string): Promise<Semantilizer> {
+    content = html;
+    const semantilizer = new Semantilizer('/?id=1', 'semantilizer', 'body');
+    await vi.waitFor(() => expect(panel().dataset.state).not.toBe('loading'));
+
+    return semantilizer;
+  }
+
+  async function reload(semantilizer: Semantilizer, html: string): Promise<void> {
+    content = html;
+    const token = semantilizer.token;
+    semantilizer.refresh();
+    expect(semantilizer.token).not.toBe(token);
+    await vi.waitFor(() => expect(semantilizer.headlines.length).toBeGreaterThan(0));
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = '<details><summary><span class="semantilizer-panel__status"></span></summary><div id="semantilizer"></div></details>';
+    window.TYPO3 = {lang: {}, settings: {FormEngine: {moduleUrl: ''}}};
+    localStorage.setItem('semantilizer-notification', '0');
+    status = 200;
+    fakePreview(() => `<html><body>${content}</body></html>`, () => status);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the loading state until the page is analysed', () => {
+    content = valid;
+    new Semantilizer('/?id=1', 'semantilizer', 'body');
+
+    expect(panel().dataset.state).toBe('loading');
+    expect(panel().open).toBe(false);
+  });
+
+  it('stays closed if the structure is valid', async () => {
+    await load(valid);
+
+    expect(panel().dataset.state).toBe('success');
+    expect(panel().open).toBe(false);
+  });
+
+  it('stays closed on pages without headlines', async () => {
+    await load('<p>Text</p>');
+
+    expect(panel().dataset.state).toBe('empty');
+    expect(panel().open).toBe(false);
+  });
+
+  it('opens itself and shows the number of affected headlines if there are issues', async () => {
+    await load(invalid);
+
+    expect(panel().dataset.state).toBe('warning');
+    expect(panel().open).toBe(true);
+    expect(statusText()).toBe('overview.status.warning: 1');
+  });
+
+  it('opens itself if the page could not be loaded', async () => {
+    status = 500;
+    await load(valid);
+
+    expect(panel().dataset.state).toBe('error');
+    expect(panel().open).toBe(true);
+  });
+
+  it('opens itself if an issue appears later and stays open after it is fixed', async () => {
+    const semantilizer = await load(valid);
+
+    await reload(semantilizer, invalid);
+    expect(panel().open).toBe(true);
+
+    await reload(semantilizer, valid);
+    expect(panel().dataset.state).toBe('success');
+    expect(panel().open).toBe(true);
+  });
+
+  it('stays closed if the user has closed it and the issues are already known', async () => {
+    const semantilizer = await load(invalid);
+    panel().open = false;
+
+    await reload(semantilizer, invalid);
+    expect(panel().dataset.state).toBe('warning');
+    expect(panel().open).toBe(false);
   });
 });

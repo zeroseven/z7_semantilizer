@@ -39,6 +39,10 @@ export async function login(page: Page): Promise<void> {
 export async function openPageModule(page: Page, pageId: number): Promise<Frame> {
   await page.goto(`typo3/module/web/layout?id=${pageId}`);
   const frame = await (await page.waitForSelector('iframe[name=list_frame]')).contentFrame();
+
+  // The overview is collapsed if the structure is valid
+  await expect(frame.locator('.semantilizer-panel')).toHaveAttribute('data-state', /success|warning/);
+  await frame.locator('.semantilizer-panel').evaluate((panel: HTMLDetailsElement) => panel.open = true);
   await expect(frame.locator('.semantilizer__list li').first()).toBeVisible();
 
   return frame;

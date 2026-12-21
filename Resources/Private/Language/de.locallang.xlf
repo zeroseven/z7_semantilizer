@@ -6,6 +6,21 @@
 			<trans-unit id="overview.title">
 				<target>Überschriften-Struktur</target>
 			</trans-unit>
+			<trans-unit id="overview.status.loading">
+				<target>Wird geladen ...</target>
+			</trans-unit>
+			<trans-unit id="overview.status.empty">
+				<target>Keine Überschriften</target>
+			</trans-unit>
+			<trans-unit id="overview.status.success">
+				<target>Alles in Ordnung</target>
+			</trans-unit>
+			<trans-unit id="overview.status.warning">
+				<target>Überschriften mit Hinweisen</target>
+			</trans-unit>
+			<trans-unit id="overview.status.error">
+				<target>Seite konnte nicht geladen werden</target>
+			</trans-unit>
 			<trans-unit id="overview.empty">
 				<target>Auf dieser Seite wurden noch keine Überschriften erstellt.</target>
 			</trans-unit>
