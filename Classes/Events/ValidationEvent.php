@@ -21,6 +21,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
 use TYPO3\CMS\Fluid\View\StandaloneView;
+use Zeroseven\Semantilizer\Utility\TranslationUtility;
 
 class ValidationEvent
 {
@@ -84,7 +85,7 @@ class ValidationEvent
         }
 
         if ($this->languageUid > 0) {
-            return BackendUtility::getRecordLocalization('pages', $this->pageUid, $this->languageUid)[0] ?? null;
+            return TranslationUtility::getTranslatedRecord('pages', $this->pageUid, $this->languageUid, $backendUser);
         }
 
         return BackendUtility::getRecord('pages', $this->pageUid) ?: null;

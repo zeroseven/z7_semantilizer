@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
+use Zeroseven\Semantilizer\Utility\TranslationUtility;
 
 class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
 {
@@ -80,8 +81,7 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         // Get localized uid
         try {
             if (($languageUid = GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('language', 'id'))
-                && ($localizedRecord = BackendUtility::getRecordLocalization($table, $uid, $languageUid))
-                && ($localizedUid = reset($localizedRecord)['uid'] ?? null)
+                && ($localizedUid = TranslationUtility::getTranslatedRecord($table, $uid, (int)$languageUid, $this->backendUser)['uid'] ?? null)
             ) {
                 $uid = (int)$localizedUid;
             }

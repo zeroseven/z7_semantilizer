@@ -16,5 +16,11 @@ parameters:
       identifiers: [class.notFound, function.impossibleType, function.alreadyNarrowedType]
       path: ../Classes/Events/ValidationEvent.php
     -
+      identifiers: [class.notFound, method.notFound, function.impossibleType, function.alreadyNarrowedType]
+      path: ../Classes/Utility/TranslationUtility.php
+    -
       identifiers: [class.notFound]
       path: ../Tests/Unit/Middleware/RequestTest.php
+    -
+      identifiers: [class.notFound, function.alreadyNarrowedType]
+      path: ../Tests/Unit/Utility/TranslationUtilityTest.php
