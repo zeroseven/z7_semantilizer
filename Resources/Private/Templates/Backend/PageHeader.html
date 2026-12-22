@@ -1,7 +1,13 @@
 <html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
-<f:be.infobox disableIcon="1" title="{f:translate(key:'overview.title', extensionName: 'z7_semantilizer')}">
-	<div class="semantilizer" id="{identifier}">
-		<f:comment><!-- The content will be created by JavaScript --></f:comment>
+<details class="semantilizer-panel">
+	<summary class="semantilizer-panel__summary">
+		<span class="semantilizer-panel__title">{f:translate(key:'overview.title', extensionName: 'z7_semantilizer')}</span>
+		<span class="semantilizer-panel__status"></span>
+	</summary>
+	<div class="semantilizer-panel__body">
+		<div class="semantilizer" id="{identifier}">
+			<f:comment><!-- The content will be created by JavaScript --></f:comment>
+		</div>
 	</div>
-</f:be.infobox>
+</details>
 </html>

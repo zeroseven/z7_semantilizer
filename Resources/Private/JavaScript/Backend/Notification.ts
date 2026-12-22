@@ -11,7 +11,8 @@ class State {
   constructor(key: string, defaultState: boolean) {
     this.key = key;
 
-    if (this.get() === null) {
+    // Not get(), as it casts a missing value to 0
+    if (localStorage.getItem(this.key) === null) {
       this.set(defaultState);
     }
   }

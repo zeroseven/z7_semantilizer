@@ -1,10 +1,12 @@
 /*************************************************
 * Define functions
 *************************************************/
+@use 'sass:color';
 @use 'sass:math';
+@use 'sass:meta';
 
 @function strip-unit($number) {
-  @if type-of($number) == 'number' and not unitless($number) {
+  @if meta.type-of($number) == 'number' and not math.is-unitless($number) {
     @return math.div($number, $number * 0 + 1);
   }
 
@@ -75,7 +77,7 @@ $overview-control-width: 36px;
   padding: 0 0 0 5px;
   text-align: left;
   color: #fff;
-  font-size: round($height * 0.6);
+  font-size: math.round($height * 0.6);
   line-height: $height;
   height: $height;
   width: $overview-control-width;
@@ -106,7 +108,7 @@ $overview-control-width: 36px;
 }
 
 @for $i from 1 through 6 {
-  $color: mix(#f1c40f, #2980b9, ($i - 1) * math.div(100, 5) * 1%);
+  $color: color.mix(#f1c40f, #2980b9, ($i - 1) * math.div(100, 5) * 1%);
   $animation-name: control-focus-animtion-#{$i};
 
   @keyframes #{$animation-name} {
@@ -132,10 +134,10 @@ $overview-control-width: 36px;
 }
 
 .semantilizer__headline--error {
-  text-decoration: underline dotted var(--typo3-text-color-danger);
+  text-decoration: underline dotted var(--typo3-text-color-danger, #c83c3c);
 
   &:hover {
-    text-decoration: underline solid var(--typo3-text-color-danger);
+    text-decoration: underline solid var(--typo3-text-color-danger, #c83c3c);
   }
 }
 
@@ -148,7 +150,7 @@ $overview-control-width: 36px;
   width: $size;
   height: $size;
   border-radius: math.div($size, 2);
-  background: var(--typo3-text-color-danger);
+  background: var(--typo3-text-color-danger, #c83c3c);
   color: #fff;
   padding: 0;
   margin: 0 0 0 0.5em;
@@ -212,4 +214,67 @@ $overview-control-width: 36px;
   left: 50%;
   max-width: 100%;
   transform: translateX(-50%) translateY(-50%);
+}
+
+/*************************************************
+* Style collapsible panel
+*************************************************/
+.semantilizer-panel {
+  margin: 0 0 var(--pagemodule-element-spacing) 0;
+  border: 1px solid var(--pagemodule-grid-border-color);
+  border-radius: var(--pagemodule-grid-border-radius);
+  overflow: hidden;
+}
+
+.semantilizer-panel__summary {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.75em 1em;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+
+  // Chevron, points up if the panel is open
+  &::after {
+    content: '';
+    flex: none;
+    width: 0.5em;
+    height: 0.5em;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-25%) rotate(45deg);
+  }
+
+  .semantilizer-panel[open] > &::after {
+    transform: translateY(25%) rotate(-135deg);
+  }
+}
+
+.semantilizer-panel__title {
+  font-weight: bold;
+}
+
+.semantilizer-panel__status {
+  margin-left: auto;
+}
+
+.semantilizer-panel__body {
+  padding: 1em;
+}
+
+// Colors of the TYPO3 callouts, TYPO3 12 does not provide them as variables
+@each $state, $surface, $fallback in (success, success, #dbebdb), (warning, warning, #fcf1e2), (error, danger, #f7e2e2) {
+  .semantilizer-panel[data-state='#{$state}'] > .semantilizer-panel__summary {
+    color: var(--typo3-surface-container-#{$surface}-text, #000);
+    background: var(--typo3-surface-container-#{$surface}, #{$fallback});
+  }
 }

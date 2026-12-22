@@ -6,6 +6,21 @@
 			<trans-unit id="overview.title">
 				<source>Headline structure</source>
 			</trans-unit>
+			<trans-unit id="overview.status.loading">
+				<source>Loading ...</source>
+			</trans-unit>
+			<trans-unit id="overview.status.empty">
+				<source>No headlines</source>
+			</trans-unit>
+			<trans-unit id="overview.status.success">
+				<source>Everything is fine</source>
+			</trans-unit>
+			<trans-unit id="overview.status.warning">
+				<source>Headlines with issues</source>
+			</trans-unit>
+			<trans-unit id="overview.status.error">
+				<source>Page could not be loaded</source>
+			</trans-unit>
 			<trans-unit id="overview.empty">
 				<source>There are no created headlines on this page yet.</source>
 			</trans-unit>

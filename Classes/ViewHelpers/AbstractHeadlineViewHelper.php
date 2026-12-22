@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Zeroseven\Semantilizer\ViewHelpers;
 
 use JsonException;
-use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
+use Zeroseven\Semantilizer\Utility\TranslationUtility;
 
 class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
 {
@@ -26,11 +27,19 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         $this->dataAttributes = [];
     }
 
+    public function initialize(): void
+    {
+        parent::initialize();
+
+        // ViewHelper instances can be reused, so reset collected data
+        $this->dataAttributes = [];
+    }
+
     public function initializeArguments(): void
     {
         parent::initializeArguments();
 
-        $this->registerUniversalTagAttributes();
+        // Universal tag attributes (class, id, …) are passed through as arbitrary tag attributes since Fluid 2.15
         $this->registerArgument('content', 'string', 'Header content');
         $this->registerArgument('relationId', 'string', 'Relation identifier for child and sibling viewHelpers');
         $this->registerArgument('edit', 'string|array', 'Content edit setup (Example "{table:\'tt_content\', uid:data.uid, field:\'header_type\'}" or "tt_content:{data.uid}:header_type")');
@@ -72,8 +81,7 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         // Get localized uid
         try {
             if (($languageUid = GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('language', 'id'))
-                && ($localizedRecord = BackendUtility::getRecordLocalization($table, $uid, $languageUid))
-                && ($localizedUid = reset($localizedRecord)['uid'] ?? null)
+                && ($localizedUid = TranslationUtility::getTranslatedRecord($table, $uid, (int)$languageUid, $this->backendUser)['uid'] ?? null)
             ) {
                 $uid = (int)$localizedUid;
             }
@@ -123,11 +131,22 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         return $GLOBALS['USER']['z7_semantilizer']['temp']['relations'][$relationId] ?? null;
     }
 
+    protected function getRequest(): ?ServerRequestInterface
+    {
+        if ($this->renderingContext->hasAttribute(ServerRequestInterface::class)) {
+            return $this->renderingContext->getAttribute(ServerRequestInterface::class);
+        }
+
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+
+        return $request instanceof ServerRequestInterface ? $request : null;
+    }
+
     /**
      * The backend module sends a random token with each Semantilizer request. It is added to the edit setup, so the
      * backend module only accepts edit setups rendered for this request and ignores forged ones in the page content.
      */
-    protected function getSemantilizerToken(RequestInterface $request): ?string
+    protected function getSemantilizerToken(ServerRequestInterface $request): ?string
     {
         $token = $request->getHeaderLine('X-Semantilizer');
 
@@ -158,14 +177,16 @@ class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         }
 
         // Store the relation for sibling and child viewHelpers
-        if ($relationId !== null || $relationId = $this->arguments['relationId']) {
+        $relationId ??= $this->arguments['relationId'] ?? null;
+        if ($relationId !== null && $relationId !== '') {
             $this->addSemantilizerData(['relationId' => $relationId]);
             $this->storeRelation($relationId, $type);
         }
 
         // Add data attributes if the user is logged in and the Semantilizer has accessed the page
-        if ($this->backendUser && $GLOBALS['TYPO3_REQUEST'] instanceof RequestInterface && $GLOBALS['TYPO3_REQUEST']->getHeader('X-Semantilizer')) {
-            if (($token = $this->getSemantilizerToken($GLOBALS['TYPO3_REQUEST'])) && ($editSetup = $this->getEditSetup())) {
+        $request = $this->getRequest();
+        if ($this->backendUser && $request?->hasHeader('X-Semantilizer')) {
+            if (($token = $this->getSemantilizerToken($request)) && ($editSetup = $this->getEditSetup())) {
                 $this->addSemantilizerData($editSetup + ['token' => $token]);
             }
 

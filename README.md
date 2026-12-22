@@ -26,10 +26,28 @@ size of a headline without changing its position in the headline hierarchy.
 ![detachment](./Resources/Public/Images/form.png)
 
 The Semantilizer provides real-time validation in the TYPO3 backend. It instantly notifies you about illogical headline
-structures which can then automatically be fixed with just one click. Within the TYPO3 Page module, you can get a clear
-overview of a page and its structure, and easily adjust the headline hierarchy using drag-and-drop.
+structures which can then automatically be fixed with just one click. Within the TYPO3 Page module, you get a clear
+overview of a page and its structure. Change the level of a headline directly in the overview, and the overview is updated
+as soon as you move content elements by drag-and-drop.
 
 ![semantic overview](./Resources/Public/Images/overview.png)
+
+### Overview
+
+The overview is collapsed by default, so the page content does not shift when the headlines have been loaded. The color
+and the text of the status show the result at a glance, and issues are additionally shown as notifications. Click on the
+status to open the overview.
+
+![status of the overview](./Resources/Public/Images/status.png)
+
+### Multiple domains
+
+Pages can run on other domains than the TYPO3 backend. The browser is not allowed to read such pages, so the backend loads
+them on the server and passes the session of the backend user. No webserver, CORS or CSP configuration is needed, but:
+
+* The domains must be part of the site configuration (base of the site or of a language). Only their port is requested,
+  so a redirect to another port of the same domain is not followed
+* The server must be able to reach these domains, incl. a valid certificate
 
 ### Validation
 
@@ -66,6 +84,9 @@ about the current headlines.
 :bulb: _These infos will only be added to the headline if the editor is logged in to the TYPO3 backend and if the
 request is made by the Semantilizer. Adding to that, a background check regarding the required editor access rights will
 be made._
+
+:warning: _The `content` argument is rendered as plain text and HTML special characters are escaped. If a headline needs
+markup (e.g. a link), pass it as child content instead._
 
 ### Deactivate the Semantilizer
 
@@ -131,7 +152,68 @@ TCEFORM.tt_content.header_layout {
 }
 ```
 
+## Development
+
+The repository ships a DDEV environment with one TYPO3 installation per supported version. The extension is
+symlinked into every installation, so changes are visible immediately.
+
+```bash
+ddev start
+ddev setup all          # or: ddev setup 12 | 13 | 14
+ddev typo3 13 cache:flush
+```
+
+| Version | Frontend / Backend |
+|---------|--------------------|
+| TYPO3 12.4 | https://v12.z7-semantilizer.ddev.site/typo3/ |
+| TYPO3 13.4 | https://v13.z7-semantilizer.ddev.site/typo3/ |
+| TYPO3 14.3 | https://v14.z7-semantilizer.ddev.site/typo3/ |
+
+Login: `admin` / `Password1!` (local test instances only). The instances are seeded with pages that contain valid and
+broken heading structures, a heading from the rich text editor and HTML injection payloads.
+
+Without ELTS credentials (`auth.json` with `http-basic.elts.typo3.com`), TYPO3 12.4 is installed from the public
+releases, which are affected by known security issues. Use these instances for local testing only.
+
+Quality checks and tests run against the TYPO3 version installed in `.Build` (switch it with
+`composer update --with "typo3/cms-core:^12.4" -W`):
+
+```bash
+ddev composer check     # composer normalize, PHP lint, PHP-CS-Fixer, PHPStan
+ddev composer fix       # apply composer normalize and PHP-CS-Fixer
+ddev composer test      # unit tests
+ddev composer security  # composer audit (13.4 / 14.3)
+```
+
+The backend module is written in TypeScript (`Resources/Private/JavaScript/Backend`) and SCSS
+(`Resources/Private/Scss/Backend`). The compiled files in `Resources/Public` are committed, so the extension works
+without a build step. Use Node.js 24 (see `.nvmrc`):
+
+```bash
+npm ci
+npm run build        # compile TypeScript (esbuild) and SCSS (sass, lightningcss)
+npm run watch        # rebuild on changes
+npm run check:types  # type check with tsc
+npm test             # unit tests (Vitest)
+npm run check        # type check, unit tests and verify that the committed files match the build
+npm run test:e2e     # end-to-end tests in the DDEV instances (Playwright, run "ddev setup all" first)
+```
+
+Types of the TYPO3 backend modules used by the extension are declared in `Build/Types/typo3.d.ts`.
+
 ## Release notes:
+
+### Version 5.0:
+
+* Compatibility with TYPO3 12.4, 13.4 and 14.3 in one code base
+* The `content` argument of the headline ViewHelpers is escaped now (security fix, also part of 4.1.5 and 4.3.4)
+* The admin panel is ignored by removing it from the analysed page instead of hiding it via user TSconfig
+* The overview in the page module is collapsed by default and shows the result as a colored status (based on an idea and
+  work by Lukas Dörr, visionbites GmbH)
+* Notifications are shown by default, as long as an editor has not switched them off. Before, the default of the toggle
+  was never stored and editors only got notifications after switching them on
+* Pages on other domains than the backend are loaded by the backend. This replaces the CORS headers of version 4.1.4
+* Page cache is reliably disabled for Semantilizer requests, also if `disableNoCacheParameter` is set
 
 ### Version 4.0:
 

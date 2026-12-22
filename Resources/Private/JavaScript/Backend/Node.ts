@@ -30,7 +30,7 @@ export class Node {
   }
 
   public setStyle(attribute: string, value: any): this {
-    this.element.style[attribute] = Cast.string(value);
+    (this.element.style as unknown as { [attribute: string]: string })[attribute] = Cast.string(value);
 
     return this;
   }

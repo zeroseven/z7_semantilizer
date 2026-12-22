@@ -105,4 +105,6 @@ return $config
             ->in(__DIR__)
             ->exclude('.Build')
             ->exclude('node_modules')
+            ->exclude('var')
+            ->exclude(['v12', 'v13', 'v14'])
     );

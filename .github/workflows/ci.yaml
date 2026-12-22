@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (types, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check:types
+      - run: npm test
+      # The compiled files are committed, they must match the sources
+      - run: npm run check:build
+
+  quality:
+    name: Quality TYPO3 ${{ matrix.typo3 }} PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - typo3: "12.4"
+            php: "8.1"
+          - typo3: "12.4"
+            php: "8.4"
+          - typo3: "13.4"
+            php: "8.2"
+          - typo3: "13.4"
+            php: "8.5"
+          - typo3: "14.3"
+            php: "8.2"
+          - typo3: "14.3"
+            php: "8.5"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer/files
+          key: quality-${{ matrix.typo3 }}-${{ matrix.php }}-${{ hashFiles('composer.json') }}
+      - run: composer update --with "typo3/cms-core:^${{ matrix.typo3 }}" --with-all-dependencies --no-progress
+      # Public TYPO3 12.4 releases are covered by ELTS advisories, only audit the supported public LTS versions
+      - name: Audit dependencies
+        if: matrix.typo3 != '12.4'
+        run: composer security
+      - run: composer check
+
+  unit:
+    name: Unit TYPO3 ${{ matrix.typo3 }} PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        typo3: ["12.4", "13.4", "14.3"]
+        php: ["8.1", "8.2", "8.3", "8.4", "8.5"]
+        exclude:
+          - typo3: "12.4"
+            php: "8.5"
+          - typo3: "13.4"
+            php: "8.1"
+          - typo3: "14.3"
+            php: "8.1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, mbstring, xml
+          coverage: none
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer/files
+          key: unit-${{ matrix.typo3 }}-${{ matrix.php }}-${{ hashFiles('composer.json') }}
+      - run: composer update --with "typo3/cms-core:^${{ matrix.typo3 }}" --with-all-dependencies --no-progress
+      - run: composer test:unit

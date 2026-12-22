@@ -1,0 +1,28 @@
+name: z7-semantilizer
+type: typo3
+docroot: .Build/public
+php_version: "8.3"
+webserver_type: nginx-fpm
+xdebug_enabled: false
+database:
+  type: mariadb
+  version: "10.11"
+composer_version: "2"
+disable_settings_management: true
+additional_hostnames:
+  - v12.z7-semantilizer
+  - v13.z7-semantilizer
+  - v14.z7-semantilizer
+web_environment:
+  - TYPO3_CONTEXT=Development/DDEV
+  - TYPO3_DB_DRIVER=mysqli
+  - TYPO3_DB_HOST=db
+  - TYPO3_DB_PORT=3306
+  - TYPO3_DB_USERNAME=db
+  - TYPO3_DB_PASSWORD=db
+  - TYPO3_SETUP_ADMIN_USERNAME=admin
+  - "TYPO3_SETUP_ADMIN_PASSWORD=Password1!"
+  - TYPO3_SETUP_ADMIN_EMAIL=admin@example.com
+hooks:
+  post-start:
+    - exec: sudo mkdir -p /var/www/html/v12 /var/www/html/v13 /var/www/html/v14 && sudo chown "$(id -u):$(id -g)" /var/www/html/v12 /var/www/html/v13 /var/www/html/v14

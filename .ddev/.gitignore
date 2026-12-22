@@ -1,0 +1,32 @@
+# DDEV-generated files and local overrides
+.ddev-docker-compose-*
+.dbimageBuild/
+.webimageBuild/
+config.local.yaml
+db_snapshots/
+mutagen/*
+!mutagen/mutagen.yml
+traefik/
+.homeadditions/
+addon-metadata/
+apache/
+commands/.gitattributes
+commands/db/
+commands/host/*
+!commands/host/setup
+commands/web/README.txt
+db-build/
+homeadditions/
+mysql/
+nginx_full/*
+!nginx_full/version-instances.conf
+php/README.txt
+php/php-example.ini.example
+share-providers/
+web-build/
+web-entrypoint.d/
+xhprof/
+
+# Provider-specific state
+.provider/
+providers/

@@ -7,10 +7,13 @@
 /.nvmrc export-ignore
 /.php_cs export-ignore
 /.php-cs-fixer.php export-ignore
-/gulpfile.js export-ignore
 /package.json export-ignore
 /package-lock.json export-ignore
 /node_modules export-ignore
 /Resources/Private/JavaScript/Backend export-ignore
 /Resources/Private/Scss/Backend export-ignore
 /tsconfig.json export-ignore
+/Build export-ignore
+/phpstan.neon export-ignore
+/.ddev export-ignore
+/Tests export-ignore

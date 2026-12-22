@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## Description: Install (or update) the TYPO3 test instances for 12.4, 13.4 and 14.3
+## Usage: setup [12|13|14|all]
+## Example: "ddev setup all"\n"ddev setup 13"
+## ProjectTypes: typo3
+
+set -Eeuo pipefail
+
+[[ $# -eq 1 ]] || { echo 'Usage: ddev setup [12|13|14|all]' >&2; exit 2; }
+case "$1" in
+  all) versions=(12 13 14) ;;
+  12|13|14) versions=("$1") ;;
+  *) echo 'Choose 12, 13, 14 or all.' >&2; exit 2 ;;
+esac
+
+for major in "${versions[@]}"; do
+  # DDEV's mysql command uses the local administrator connection, no credentials are passed here.
+  ddev mysql -e "CREATE DATABASE IF NOT EXISTS db_v${major} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL ON db_v${major}.* TO 'db'@'%';"
+  ddev exec bash /var/www/html/Build/Ddev/setup-instance.sh "$major"
+done
