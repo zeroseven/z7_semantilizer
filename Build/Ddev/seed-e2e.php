@@ -14,6 +14,7 @@ use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 if (getenv('IS_DDEV_PROJECT') !== 'true' || !is_file(getcwd() . '/vendor/autoload.php')) {
@@ -149,6 +150,28 @@ $content->delete('tt_content', ['pid' => $multisitePage]);
 $addContent($multisitePage, ['header' => 'Multisite headline', 'header_type' => 1]);
 $multisiteHeadline = $addContent($multisitePage, ['header' => 'Second multisite headline', 'header_type' => 2]);
 
+// Page of type "Link" on the second domain whose target is another port of the same host. The backend must not follow
+// the redirect, because the server could reach services that are not public (the domain resolves to the container)
+foreach ($pages->select(['uid'], 'pages', ['pid' => $multisitePage])->fetchFirstColumn() as $uid) {
+    if (str_starts_with((string)$pages->select(['title'], 'pages', ['uid' => $uid])->fetchOne(), $pagePrefix)) {
+        $pages->delete('pages', ['uid' => (int)$uid]);
+    }
+}
+$otherPortUrl = 'http://v' . getenv('INSTANCE_MAJOR') . '.semantilizer-multisite.ddev.site:8765/';
+$linkField = array_key_exists('link', $pages->createSchemaManager()->listTableColumns('pages')) ? 'link' : 'url';
+$pages->insert('pages', [
+    'pid' => $multisitePage,
+    'title' => $pagePrefix . 'Other port',
+    'slug' => '/e2e-other-port',
+    'doktype' => PageRepository::DOKTYPE_LINK,
+    $linkField => $otherPortUrl,
+    'tstamp' => $now,
+    'crdate' => $now,
+    'perms_userid' => 1,
+    'perms_user' => 31,
+]);
+$otherPortPage = (int)$pages->lastInsertId();
+
 $siteConfiguration = getcwd() . '/config/sites/multisite/config.yaml';
 if (!is_file($siteConfiguration)) {
     mkdir(dirname($siteConfiguration), 0775, true);
@@ -160,4 +183,4 @@ if (!is_file($siteConfiguration)) {
     GeneralUtility::makeInstance(CacheManager::class)->flushCaches();
 }
 
-echo json_encode(compact('victimPage', 'victimUser', 'template', 'hiddenPage', 'adminPage', 'linkPage', 'legitHeadline', 'multisitePage', 'multisiteHeadline'), JSON_THROW_ON_ERROR) . "\n";
+echo json_encode(compact('victimPage', 'victimUser', 'template', 'hiddenPage', 'adminPage', 'linkPage', 'legitHeadline', 'multisitePage', 'multisiteHeadline', 'otherPortPage', 'otherPortUrl'), JSON_THROW_ON_ERROR) . "\n";

@@ -45,7 +45,8 @@ status to open the overview.
 Pages can run on other domains than the TYPO3 backend. The browser is not allowed to read such pages, so the backend loads
 them on the server and passes the session of the backend user. No webserver, CORS or CSP configuration is needed, but:
 
-* The domains must be part of the site configuration (base of the site or of a language)
+* The domains must be part of the site configuration (base of the site or of a language). Only their port is requested,
+  so a redirect to another port of the same domain is not followed
 * The server must be able to reach these domains, incl. a valid certificate
 
 ### Validation

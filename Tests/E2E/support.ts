@@ -11,6 +11,8 @@ export interface Seed {
   legitHeadline: number;
   multisitePage: number;
   multisiteHeadline: number;
+  otherPortPage: number;
+  otherPortUrl: string;
 }
 
 const major = (testInfo: TestInfo): string => String(testInfo.project.metadata.major);
@@ -23,6 +25,11 @@ export function seed(testInfo: TestInfo): Seed {
   ], {encoding: 'utf8'});
 
   return JSON.parse(output.trim().split('\n').pop());
+}
+
+/** Runs a shell command in the web container of DDEV. */
+export function ddevExec(command: string): string {
+  return execFileSync('ddev', ['exec', command], {encoding: 'utf8'});
 }
 
 /** Reads a single value from the database of the current project. */

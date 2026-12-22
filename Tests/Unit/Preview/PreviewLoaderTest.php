@@ -54,6 +54,7 @@ final class PreviewLoaderTest extends UnitTestCase
                 ['languageId' => 0, 'title' => 'English', 'base' => '/', 'locale' => 'en_US.UTF-8'],
                 ['languageId' => 1, 'title' => 'German', 'base' => 'https://www.example.de/', 'locale' => 'de_DE.UTF-8'],
             ]]),
+            new Site('port', 3, ['base' => 'https://www.example.net:8443/', 'languages' => []]),
         ]);
 
         $session = $this->createMock(UserSession::class);
@@ -73,6 +74,7 @@ final class PreviewLoaderTest extends UnitTestCase
         return [
             'domain of a site' => ['https://www.example.com/page', 'www.example.com'],
             'domain of a language' => ['https://www.example.de/seite', 'www.example.de'],
+            'domain and port of a site' => ['https://www.example.net:8443/page', 'www.example.net'],
         ];
     }
 
@@ -105,6 +107,8 @@ final class PreviewLoaderTest extends UnitTestCase
         return [
             'unknown host' => ['https://www.example.org/'],
             'local service' => ['http://127.0.0.1:6379/'],
+            'other port of a site' => ['https://www.example.com:8983/'],
+            'site with port without its port' => ['https://www.example.net/'],
         ];
     }
 
@@ -126,6 +130,20 @@ final class PreviewLoaderTest extends UnitTestCase
 
         $this->expectException(RuntimeException::class);
         $onRedirect(new Request(), new HtmlResponse(''), new Uri('http://169.254.169.254/'));
+    }
+
+    #[Test]
+    public function redirectsToOtherPortsOfAllowedHostsAreNotFollowed(): void
+    {
+        $this->load('https://www.example.com/', new HtmlResponse(''));
+        $onRedirect = $this->options['allow_redirects']['on_redirect'];
+
+        // The standard ports of HTTP and HTTPS are allowed, e.g. for a redirect to HTTPS
+        $onRedirect(new Request(), new HtmlResponse(''), new Uri('http://www.example.com/'));
+        $onRedirect(new Request(), new HtmlResponse(''), new Uri('https://www.example.com:443/'));
+
+        $this->expectException(RuntimeException::class);
+        $onRedirect(new Request(), new HtmlResponse(''), new Uri('http://www.example.com:8765/'));
     }
 
     public static function unusableResponseDataProvider(): array

@@ -29,8 +29,8 @@ class PreviewLoader
     /** @throws RuntimeException|\GuzzleHttp\Exception\GuzzleException */
     public function load(UriInterface $uri, string $token, BackendUserAuthentication $backendUser, string $sitePath): string
     {
-        $allowedHosts = $this->getAllowedHosts();
-        $this->assertAllowedUri($uri, $allowedHosts);
+        $allowedOrigins = $this->getAllowedOrigins();
+        $this->assertAllowedUri($uri, $allowedOrigins);
 
         // The backend session token is bound to a domain, so issue the current session for the domain of the page
         $cookieScope = $this->createCookieScope($uri->getHost(), $sitePath);
@@ -47,8 +47,8 @@ class PreviewLoader
         $response = $this->requestFactory->request((string)$uri, 'GET', [
             'allow_redirects' => [
                 'max' => 5,
-                'on_redirect' => function (RequestInterface $request, ResponseInterface $response, UriInterface $redirectUri) use ($allowedHosts): void {
-                    $this->assertAllowedUri($redirectUri, $allowedHosts);
+                'on_redirect' => function (RequestInterface $request, ResponseInterface $response, UriInterface $redirectUri) use ($allowedOrigins): void {
+                    $this->assertAllowedUri($redirectUri, $allowedOrigins);
                 },
             ],
             'connect_timeout' => 5,
@@ -70,31 +70,43 @@ class PreviewLoader
     }
 
     /**
-     * Only hosts of the site configuration (including languages with an own domain) may be requested by the server.
+     * Only hosts of the site configuration (including languages with an own domain) may be requested by the server, and
+     * only on the port of the configuration. Otherwise a redirect could reach services on other ports of these hosts that
+     * are not public, e.g. if the domain resolves to the server itself.
      *
-     * @return string[]
+     * @return string[] Origins as "host" (standard port of HTTP and HTTPS) or "host:port"
      */
-    private function getAllowedHosts(): array
+    private function getAllowedOrigins(): array
     {
-        $hosts = [];
+        $origins = [];
 
         foreach ($this->siteFinder->getAllSites() as $site) {
-            $hosts[] = strtolower($site->getBase()->getHost());
+            $origins[] = $this->getOrigin($site->getBase());
 
             foreach ($site->getAllLanguages() as $language) {
-                $hosts[] = strtolower($language->getBase()->getHost());
+                $origins[] = $this->getOrigin($language->getBase());
             }
         }
 
-        return array_values(array_unique(array_filter($hosts)));
+        return array_values(array_unique(array_filter($origins)));
     }
 
-    /** @param string[] $allowedHosts */
-    private function assertAllowedUri(UriInterface $uri, array $allowedHosts): void
+    /** @param string[] $allowedOrigins */
+    private function assertAllowedUri(UriInterface $uri, array $allowedOrigins): void
     {
-        if (!in_array($uri->getScheme(), ['http', 'https'], true) || !in_array(strtolower($uri->getHost()), $allowedHosts, true)) {
-            throw new RuntimeException(sprintf('The host "%s" is not part of a site configuration.', $uri->getHost()), 1797850003);
+        if (!in_array($uri->getScheme(), ['http', 'https'], true) || !in_array($this->getOrigin($uri), $allowedOrigins, true)) {
+            throw new RuntimeException(sprintf('The host "%s" is not part of a site configuration.', $this->getOrigin($uri)), 1797850003);
         }
+    }
+
+    /**
+     * The port is empty for the standard port of the scheme (PSR-7), so a redirect from HTTP to HTTPS is still possible.
+     */
+    private function getOrigin(UriInterface $uri): string
+    {
+        $host = strtolower($uri->getHost());
+
+        return $host !== '' && $uri->getPort() !== null ? $host . ':' . $uri->getPort() : $host;
     }
 
     /**
