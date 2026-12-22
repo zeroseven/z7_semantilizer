@@ -206,39 +206,32 @@ describe('Collapsible overview', () => {
     expect(panel().open).toBe(false);
   });
 
-  it('opens itself and shows the number of affected headlines if there are issues', async () => {
+  it('stays closed and shows the number of affected headlines if there are issues', async () => {
     await load(invalid);
 
     expect(panel().dataset.state).toBe('warning');
-    expect(panel().open).toBe(true);
+    expect(panel().open).toBe(false);
     expect(statusText()).toBe('overview.status.warning: 1');
   });
 
-  it('opens itself if the page could not be loaded', async () => {
+  it('stays closed if the page could not be loaded', async () => {
     status = 500;
     await load(valid);
 
     expect(panel().dataset.state).toBe('error');
-    expect(panel().open).toBe(true);
+    expect(panel().open).toBe(false);
   });
 
-  it('opens itself if an issue appears later and stays open after it is fixed', async () => {
+  it('keeps the state chosen by the user if the result changes', async () => {
     const semantilizer = await load(valid);
-
-    await reload(semantilizer, invalid);
-    expect(panel().open).toBe(true);
-
-    await reload(semantilizer, valid);
-    expect(panel().dataset.state).toBe('success');
-    expect(panel().open).toBe(true);
-  });
-
-  it('stays closed if the user has closed it and the issues are already known', async () => {
-    const semantilizer = await load(invalid);
-    panel().open = false;
 
     await reload(semantilizer, invalid);
     expect(panel().dataset.state).toBe('warning');
     expect(panel().open).toBe(false);
+
+    panel().open = true;
+    await reload(semantilizer, valid);
+    expect(panel().dataset.state).toBe('success');
+    expect(panel().open).toBe(true);
   });
 });

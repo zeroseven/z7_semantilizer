@@ -33,8 +33,8 @@ overview of a page and its structure, and easily adjust the headline hierarchy u
 
 ### Overview
 
-The overview is collapsed as long as the headline structure is valid. If there are issues or the page could not be
-loaded, it opens itself. The color and the text of the status show the result at a glance.
+The overview is collapsed by default, so the page content does not shift when the headlines have been loaded. The color
+and the text of the status show the result at a glance, and issues are additionally shown as notifications.
 
 ### Multiple domains
 
@@ -203,8 +203,8 @@ Types of the TYPO3 backend modules used by the extension are declared in `Build/
 * Compatibility with TYPO3 12.4, 13.4 and 14.3 in one code base
 * The `content` argument of the headline ViewHelpers is escaped now (security fix, also part of 4.1.5 and 4.3.4)
 * The admin panel is ignored by removing it from the analysed page instead of hiding it via user TSconfig
-* The overview in the page module is collapsible and shows the result as a colored status. It opens itself if there are
-  issues (based on an idea and work by Lukas Dörr, visionbites GmbH)
+* The overview in the page module is collapsed by default and shows the result as a colored status (based on an idea and
+  work by Lukas Dörr, visionbites GmbH)
 * Pages on other domains than the backend are loaded by the backend. This replaces the CORS headers of version 4.1.4
 * Page cache is reliably disabled for Semantilizer requests, also if `disableNoCacheParameter` is set
 

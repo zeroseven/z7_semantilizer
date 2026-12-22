@@ -3,13 +3,12 @@ import {Translation} from "@zeroseven/semantilizer/Translation.js";
 export type PanelState = 'loading' | 'empty' | 'success' | 'warning' | 'error';
 
 /**
- * The collapsible frame around the overview. It is collapsed by default, opens itself as soon as there is a problem and
- * shows the result in its summary. It never closes itself, so the structure does not disappear while someone works on it.
+ * The collapsible frame around the overview. It shows the result in its summary and never opens or closes itself, because
+ * the headlines are loaded asynchronously and a panel that changes its height afterwards would shift the page content.
  */
 export class Panel {
   private readonly element: HTMLDetailsElement | null;
   private readonly status: HTMLElement | null;
-  private state: PanelState;
 
   constructor(content: HTMLElement) {
     this.element = content.closest('details');
@@ -19,9 +18,6 @@ export class Panel {
   }
 
   public setState(state: PanelState, issueCount?: number): void {
-    const hasChanged = state !== this.state;
-    this.state = state;
-
     if (!this.element) {
       return;
     }
@@ -30,11 +26,6 @@ export class Panel {
 
     if (this.status) {
       this.status.textContent = Translation.translate('overview.status.' + state) + (issueCount ? ': ' + issueCount : '');
-    }
-
-    // Only open on a change, to respect if the user has closed the overview of a page with known problems
-    if (hasChanged && (state === 'warning' || state === 'error')) {
-      this.element.open = true;
     }
   }
 }
