@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import AjaxDataHandler from '@typo3/backend/ajax-data-handler.js';
+import TYPO3Notification from '@typo3/backend/notification.js';
 import {Semantilizer} from '@zeroseven/semantilizer/Semantilizer.js';
 
 const forgedToken = 'ffffffffffffffffffffffffffffffff';
@@ -233,5 +234,42 @@ describe('Collapsible overview', () => {
     await reload(semantilizer, valid);
     expect(panel().dataset.state).toBe('success');
     expect(panel().open).toBe(true);
+  });
+});
+
+describe('Notifications', () => {
+  const key = 'semantilizer-notification';
+
+  async function load(): Promise<void> {
+    const semantilizer = new Semantilizer('/?id=1', 'semantilizer', 'body');
+    await vi.waitFor(() => expect(semantilizer.issues.length).toBeGreaterThan(0));
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="semantilizer"></div>';
+    window.TYPO3 = {lang: {}, settings: {FormEngine: {moduleUrl: ''}}};
+    vi.mocked(TYPO3Notification.warning).mockClear();
+    fakePreview(() => '<html><body><h1>Main headline</h1><h3>Skipped level</h3></body></html>');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.removeItem(key);
+  });
+
+  it('are shown by default if the user has not chosen anything yet', async () => {
+    localStorage.removeItem(key);
+    await load();
+
+    expect(localStorage.getItem(key)).toBe('1');
+    expect(TYPO3Notification.warning).toHaveBeenCalledTimes(1);
+  });
+
+  it('are not shown if the user has switched them off', async () => {
+    localStorage.setItem(key, '0');
+    await load();
+
+    expect(localStorage.getItem(key)).toBe('0');
+    expect(TYPO3Notification.warning).not.toHaveBeenCalled();
   });
 });
