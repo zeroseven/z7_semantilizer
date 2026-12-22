@@ -134,6 +134,19 @@ describe('Semantilizer', () => {
     expect(AjaxDataHandler.process).toHaveBeenCalledTimes(1);
     expect(AjaxDataHandler.process).toHaveBeenCalledWith({data: {tt_content: {10: {header_type: 2}, 11: {header_type: 2}}}});
   });
+
+  it('reloads the overview after a content element has been moved and saved', async () => {
+    const semantilizer = await createSemantilizer();
+    const token = semantilizer.token;
+    const process = (payload: object) => document.dispatchEvent(new CustomEvent('typo3:datahandler:process', {detail: {payload}}));
+
+    process({component: 'datahandler', action: 'delete', hasErrors: false});
+    process({component: 'dragdrop', action: 'move', hasErrors: true});
+    expect(semantilizer.token).toBe(token);
+
+    process({component: 'dragdrop', action: 'move', hasErrors: false});
+    expect(semantilizer.token).not.toBe(token);
+  });
 });
 
 describe('Collapsible overview', () => {

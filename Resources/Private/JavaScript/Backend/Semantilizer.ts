@@ -193,11 +193,12 @@ export class Semantilizer {
     // Add loader
     this.module.loader();
 
-    // Watch the sorting of the content elements in the page module
-    document.addEventListener('drop', (event: DragEvent) => {
-      if ((event.target as HTMLElement).classList.contains('t3js-page-ce-dropzone-available')) {
-        this.refresh(true)
-      }
+    // Watch the sorting of the content elements in the page module. TYPO3 dispatches this event after the change has been
+    // saved, regardless of the drag and drop implementation (interact.js in TYPO3 12, native since TYPO3 13)
+    document.addEventListener('typo3:datahandler:process', (event: CustomEvent) => {
+      const {component, hasErrors} = event.detail.payload;
+
+      component === 'dragdrop' && !hasErrors && this.refresh(true);
     });
   }
 }
