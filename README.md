@@ -26,8 +26,9 @@ size of a headline without changing its position in the headline hierarchy.
 ![detachment](./Resources/Public/Images/form.png)
 
 The Semantilizer provides real-time validation in the TYPO3 backend. It instantly notifies you about illogical headline
-structures which can then automatically be fixed with just one click. Within the TYPO3 Page module, you can get a clear
-overview of a page and its structure, and easily adjust the headline hierarchy using drag-and-drop.
+structures which can then automatically be fixed with just one click. Within the TYPO3 Page module, you get a clear
+overview of a page and its structure. Change the level of a headline directly in the overview, and the overview is updated
+as soon as you move content elements by drag-and-drop.
 
 ![semantic overview](./Resources/Public/Images/overview.png)
 
@@ -208,6 +209,8 @@ Types of the TYPO3 backend modules used by the extension are declared in `Build/
 * The admin panel is ignored by removing it from the analysed page instead of hiding it via user TSconfig
 * The overview in the page module is collapsed by default and shows the result as a colored status (based on an idea and
   work by Lukas Dörr, visionbites GmbH)
+* Notifications are shown by default, as long as an editor has not switched them off. Before, the default of the toggle
+  was never stored and editors only got notifications after switching them on
 * Pages on other domains than the backend are loaded by the backend. This replaces the CORS headers of version 4.1.4
 * Page cache is reliably disabled for Semantilizer requests, also if `disableNoCacheParameter` is set
 
