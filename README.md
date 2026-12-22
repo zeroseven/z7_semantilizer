@@ -34,7 +34,10 @@ overview of a page and its structure, and easily adjust the headline hierarchy u
 ### Overview
 
 The overview is collapsed by default, so the page content does not shift when the headlines have been loaded. The color
-and the text of the status show the result at a glance, and issues are additionally shown as notifications.
+and the text of the status show the result at a glance, and issues are additionally shown as notifications. Click on the
+status to open the overview.
+
+![status of the overview](./Resources/Public/Images/status.png)
 
 ### Multiple domains
 
